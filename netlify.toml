@@ -8,3 +8,7 @@ included_files = ["build-metadata.json", "config/company-profile.public.json", "
 
 [dev]
   publish = "."
+
+# One operator-approved run for this revision only. Remove after the receipt.
+[[plugins]]
+  package = "/plugins/radar-approved-run"
