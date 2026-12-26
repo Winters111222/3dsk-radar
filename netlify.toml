@@ -8,6 +8,3 @@ included_files = ["build-metadata.json", "config/company-profile.public.json", "
 
 [dev]
   publish = "."
-
-[[plugins]]
-  package = "/plugins/radar-read-receipt"
