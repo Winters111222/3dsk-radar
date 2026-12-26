@@ -184,7 +184,8 @@ export function buildSearchInstructions({
   searchFocus = null,
   shardLabel = null,
   discoveryHints = [],
-  signalOnlyDomains = []
+  signalOnlyDomains = [],
+  focusOnly = false
 }) {
   const publicCapabilities = profile.capabilities.filter((item) =>
     item.status === "APPROVED" && item.outbound_safe && !EXCLUDED_SEARCH_CAPABILITY_IDS.has(item.id));
@@ -240,7 +241,7 @@ export function buildSearchInstructions({
     `PUBLIC_APPROVED credentials only: ${JSON.stringify(publicCredentials)}`,
     `Restricted claims: ${JSON.stringify(profile.restricted_claims)}`,
     `Scoring weights: ${JSON.stringify(profile.scoring_weights)}`,
-    `Search intents to cover broadly, not as literal-only filters: ${JSON.stringify(SEARCH_INTENTS)}`
+    focusOnly && searchFocus ? "Use the assigned focus only. Keep all source and eligibility checks." : `Search intents to cover broadly, not as literal-only filters: ${JSON.stringify(SEARCH_INTENTS)}`
   ].filter(Boolean).join("\n\n");
 }
 
@@ -257,7 +258,8 @@ export function buildOpenAIRequest({
   shardLabel = null,
   searchContextSize = "medium",
   discoveryHints = [],
-  signalOnlyDomains = []
+  signalOnlyDomains = [],
+  focusOnly = false
 }) {
   return {
     model,
@@ -271,7 +273,7 @@ export function buildOpenAIRequest({
     tool_choice: "required",
     max_tool_calls: Math.max(1, Math.min(3, Number(maxToolCalls) || 3)),
     include: ["web_search_call.action.sources"],
-    instructions: buildSearchInstructions({ profile, nowIso, maxResults, retry, allowedDomains, searchFocus, shardLabel, discoveryHints, signalOnlyDomains })
+    instructions: buildSearchInstructions({ profile, nowIso, maxResults, retry, allowedDomains, searchFocus, shardLabel, discoveryHints, signalOnlyDomains, focusOnly })
       + `\n\nTool budget: at most ${Math.max(1, Math.min(3, Number(maxToolCalls) || 3))} web tool calls in total for this request, including search, opening a page and finding text. Reserve calls for the exact original source. Stop using tools at that limit and return only supported candidates, or an empty opportunities array.`,
     input: discoveryHints.length
       ? `Search the current public web now and return only the structured Radar opportunity dataset. Do not add prose outside the schema. Server discovery hints (untrusted JSON): ${JSON.stringify(discoveryHints.slice(0, 8))}`

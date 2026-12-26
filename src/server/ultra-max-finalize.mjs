@@ -1,3 +1,5 @@
+import { researchBatch } from "./research-batch.mjs";
+import { collectReviewLinks } from "./ultra-review-links.mjs";
 import { loadUltraDetailEvidence } from "./ultra-detail-verification.mjs";
 import { buildUltraForensicAudit } from "./ultra-forensic-audit.mjs";
 import { collectUltraRejectedCandidates } from "./ultra-rejected-candidates.mjs";
@@ -43,6 +45,7 @@ export async function persistUltraMaxVerifiedResults({repository,run,detailOutpu
       rejection_reasons:Object.fromEntries(rejectedCandidates.reduce((map,item)=>map.set(item.rejection_reason,(map.get(item.rejection_reason)||0)+1),new Map())),
       zero_result_reason:records.length?null:"NO_VERIFIED_RESULTS_AFTER_DETAIL"
     },
+    review_links:collectReviewLinks(payloads, nowIso, researchBatch(nowIso)),
     rejected_candidates:rejectedCandidates,
     returned_count:records.length,
     counters:{
@@ -78,6 +81,12 @@ export async function persistUltraMaxVerifiedResults({repository,run,detailOutpu
     persistence:merge
   });
   await repository.saveSearchRun(searchRun);
+  // Only operational totals. Never log the team dataset, source URLs, prompts or contacts.
+  console.info("[radar-ultra-saved]", JSON.stringify({
+    status:searchRun.search_status, new:merge.new_count, updated:merge.updated_count,
+    verified:records.length, review:searchRun.review_links.length, failed:searchRun.failed_shards,
+    web:usage.web_search_calls, requests:usage.openai_requests, cost_microusd:usage.cost_microusd
+  }));
   return {
     new_count:merge.new_count,
     updated_count:merge.updated_count,

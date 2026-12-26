@@ -89,6 +89,7 @@
   <link rel="stylesheet" href="/src/stage4.css">
   <link rel="stylesheet" href="/src/responsive.css">
   <link rel="stylesheet" href="/src/director.css">
+  <link rel="stylesheet" href="/src/workspace.css">
 </head>
 <body>
   <div id="radar-boot">
@@ -110,30 +111,26 @@
         <div><p class="eyebrow">BUSINESS DEVELOPMENT</p><h1 tabindex="-1">Opportunity Radar</h1></div>
       </div>
       <div class="topbar-meta">
-        <span id="ai-state" class="security-pill">Live AI locked until final acceptance</span>
         <span id="dataset-pill" class="dataset-pill">Team access required</span>
+        <button id="open-search-footprint" class="action-button" type="button" aria-controls="search-footprint" aria-expanded="false" aria-label="What did Radar search?">Search coverage</button>
+        <button id="open-search-tools" class="primary-button" type="button" aria-controls="search-tools" aria-expanded="false"><span id="search-action-label">Connect team</span> <span aria-hidden="true">↗</span></button>
       </div>
     </header>
 
     <main>
-      <section class="workspace-intro" aria-label="Workspace overview">
-        <div><h2>Opportunities</h2><p>Review the fit, check the source, and decide who to contact.</p></div>
-        <button id="open-search-tools" class="primary-button" type="button" aria-controls="search-tools" aria-expanded="false">Find maximum opportunities <span aria-hidden="true">↗</span></button>
-        <button id="open-search-footprint" class="action-button" type="button" aria-controls="search-footprint" aria-expanded="false">What did Radar search?</button>
-      </section>
       <section id="summary-grid" class="summary-grid" aria-label="Opportunity summary"></section>
       <section id="last-run-overview" class="panel last-run-overview" aria-label="Last search outcome" aria-live="polite" hidden></section>
       <details id="search-tools" class="workspace-drawer panel">
-        <summary>ULTRA MAX search &amp; team access <span>Connect, review the $15 cap, then start the maximum search</span></summary>
+        <summary>Team access &amp; web search <span>Close panel</span></summary>
       <section class="hero panel">
         <div class="hero-copy">
-          <p class="eyebrow">WORLDWIDE · B2B STUDIO · INDIVIDUAL FREELANCE · CONTRACT</p>
-          <h2>Find the next character-production opportunity worth answering.</h2>
-          <p>Keep opportunities, company bookmarks and outreach history in one shared workspace. ULTRA MAX adds only exact-URL detail-verified results; refreshing this page never starts a paid search or clears your history.</p>
+          <h2>Load your team's saved results</h2>
+          <p>Connecting is free. Start a worldwide search separately below. Your saved filters do not limit the web search.</p>
+        <span id="ai-state" class="security-pill">Live AI locked until final acceptance</span>
         </div>
         <div class="hero-actions">
           <label class="access-control" for="access-code"><span>TEAM ACCESS CODE</span><input id="access-code" type="password" autocomplete="current-password" placeholder="Stored only for this browser session"></label>
-          <div class="hero-button-row"><button id="connect-button" class="secondary-button" type="button">LOAD TEAM STATE</button></div>
+          <div class="hero-button-row"><button id="connect-button" class="secondary-button" type="button">Load saved results</button></div>
           <p id="last-search" class="microcopy">Connect to view saved search history</p><div class="hero-button-row"><button id="demo-button" class="action-button" type="button">EXPLORE DEMO · $0</button><button id="signout-button" class="action-button" type="button">DISCONNECT</button></div>
           <p id="scan-note" class="microcopy">ULTRA MAX is the only paid search mode available in this workspace.</p>
         </div>
@@ -141,7 +138,7 @@
 
       <section id="ultra-max-panel" class="panel source-run-panel ultra-max-panel" aria-label="Maximum opportunity search">
         <div class="source-run-head">
-          <div><p class="eyebrow">ULTRA MAX · MULTI-CYCLE · PERSISTED</p><h3>Maximum opportunity search</h3><p>One click advances native sources, broad hosted discovery, procurement and funding, multilingual long-tail, signal expansion, adaptive follow-up and exact-URL detail verification under one root cap.</p></div>
+          <div><p class="eyebrow">ULTRA MAX · UP TO $15 PER RUN</p><h3>Maximum opportunity search</h3><p>Find studio and freelance projects across marketplaces, communities and public tenders. Web leads are separate links for manual review.</p></div>
           <span id="ultra-max-status" class="source-run-status" data-state="LOCKED">LOCKED</span>
         </div>
         <div class="ultra-max-controls">
@@ -150,9 +147,10 @@
         </div>
         <div id="ultra-max-progress" class="source-run-progress" aria-label="Ultra maximum progress"></div>
         <p id="ultra-max-note" class="microcopy" aria-live="polite">ULTRA MAX status is loading.</p>
-        <p class="microcopy">One click can advance all seven persisted phases when both native and paid server gates are ready. Paid work has a $15 root cap, runs in background, never retries automatically, and saves only exact-URL detail-verified records.</p>
+        <p class="microcopy">One click can advance all seven persisted phases when both native and paid server gates are ready. Paid work has a $15 root cap, runs in background, never retries automatically, and only adds projects that pass a detail check. Check the original before contacting anyone.</p>
       </section>
 
+      <details class="advanced-collection"><summary>Advanced source collection</summary>
       <section id="source-run-panel" class="panel source-run-panel" aria-label="Zero-cost source collection">
         <div class="source-run-head">
           <div><p class="eyebrow">PHASE C · PERSISTED · ZERO AI COST</p><h3>Source candidate collection</h3><p>Collect bounded first-party source records, preserve progress between page loads and review provenance before any record can become an opportunity.</p></div>
@@ -167,7 +165,7 @@
         <p id="source-run-note" class="microcopy" aria-live="polite">Source collection status is loading.</p>
         <details class="source-candidate-review"><summary>Candidate truth review <span>verified promotion only</span></summary><p class="microcopy">Every raw record is fetched through a fixed first-party detail adapter. Only records that pass Phase A buyer, status, studio eligibility, scope, freshness, provenance and dedupe gates become opportunities; all other records retain an explicit rejection reason.</p><ul id="source-run-candidates" class="source-run-candidates"></ul></details>
       </section>
-
+      </details>
       </details>
       <details id="diagnostics-tools" class="workspace-drawer panel">
         <summary>Technical diagnostics <span>Run history, source coverage &amp; rejection counts</span></summary>
@@ -189,6 +187,7 @@
       <section class="toolbar panel">
         <div class="segmented workspace-sections" role="group" aria-label="Primary workspace">
           <button class="segment is-active" data-view="ACTIONABLE" data-section="opportunities" type="button">Opportunities</button>
+          <button class="segment" data-view="WEB_LEADS" data-section="links" type="button">Web leads <span id="web-lead-count">0</span></button>
           <button class="segment" data-view="COMPANY_DIRECTORY" data-section="directory" type="button">Companies &amp; people</button>
           <button class="segment" data-view="SEARCH_HISTORY" data-section="history" type="button">Search history</button>
           <button class="segment" data-view="REJECTED" data-section="rejected" type="button">Rejected</button>
@@ -204,6 +203,14 @@
           <button class="segment" data-view="EMPLOYMENT_SIGNAL" type="button">Employment signals</button>
           <button class="segment" data-view="COMPETITORS" type="button">Competitors</button>
         </div>
+        <div class="toolbar-controls">
+          <label class="workspace-search" for="opportunity-search"><span id="workspace-search-label">Search saved results</span><input id="opportunity-search" type="search" placeholder="Title, company or skill…" autocomplete="off"></label>
+          <button id="filter-toggle" class="action-button" aria-controls="result-filters" aria-expanded="false" type="button">Filters &amp; sort</button>
+          <button id="reset-filters" class="action-button" type="button">Reset filters</button>
+        </div>
+      </section>
+
+      <section id="result-filters" class="panel result-filters" aria-label="Filters and sorting" hidden>
         <div id="freshness-filters" class="freshness-filters" role="group" aria-label="Recency and review filters">
           <button type="button" data-freshness="ALL" aria-pressed="true">All saved <strong>0</strong></button>
           <button type="button" data-freshness="RECENT" aria-pressed="false">Recent / checked <strong>0</strong></button>
@@ -211,14 +218,10 @@
           <button type="button" data-freshness="HISTORY" aria-pressed="false">History / signals <strong>0</strong></button>
           <p>Recent = published within 30 days or manually checked within 14 days. Not a guarantee of availability. Counts cover all saved opportunities.</p>
         </div>
-        <div class="toolbar-controls">
-          <label class="workspace-search" for="opportunity-search"><span id="workspace-search-label">Search saved results</span><input id="opportunity-search" type="search" placeholder="Title, company or skill…" autocomplete="off"></label>
+          <label><span>Time window</span><select id="project-period"><option value="ALL">All dates</option><option value="FOUND_24H">First found · 24 hours</option><option value="PUBLISHED_7D">Published · 7 days</option><option value="PUBLISHED_30D">Published · 30 days</option></select></label>
           <label><span>Status</span><select id="status-filter"><option value="ALL">All</option><option value="NEW">New</option><option value="INTERESTING">Interesting</option><option value="CONTACTED">Contacted</option><option value="IGNORE">Ignore</option></select></label>
           <label><span>Minimum fit</span><select id="fit-filter"><option value="0">Any</option><option value="60">60+</option><option value="80">80+</option><option value="90">90+</option></select></label>
-        </div>
-      </section>
 
-      <section id="result-filters" class="panel result-filters" aria-label="Categories and sorting">
         <details class="category-filter">
           <summary>Categories <span id="category-count">All categories</span></summary>
           <p class="microcopy">Select one or more categories. Results can match any selected category.</p>
@@ -226,8 +229,16 @@
           <button id="clear-categories" class="action-button" type="button">CLEAR CATEGORIES</button>
         </details>
         <div class="sort-controls"><label for="sort-select">Sort by</label><select id="sort-select"></select><button id="sort-direction" class="action-button" type="button">↓ Descending</button></div>
-        <div class="view-controls" role="group" aria-label="Result layout"><button id="list-layout" class="action-button" type="button" aria-pressed="true">Focus view</button><button id="table-layout" class="action-button" type="button" aria-pressed="false">Full table</button><button id="reset-filters" class="action-button" type="button">Reset filters</button></div>
-        <p class="microcopy">Budget sorts by provenance, not amount: currencies and hourly / project budgets are not directly comparable.</p>
+        <div class="view-controls" role="group" aria-label="Result layout"><button id="list-layout" class="action-button" type="button" aria-pressed="true">Focus view</button><button id="table-layout" class="action-button" type="button" aria-pressed="false">Full table</button></div>
+        <p class="microcopy">Best match prioritizes production fit, open projects and recency. The 24-hour filter uses first discovery. Budget sorting groups published amounts, estimates and unknowns. Hourly rates and project totals use different units.</p>
+      </section>
+      <section id="web-leads" class="panel" aria-labelledby="web-leads-heading" hidden>
+        <div class="section-heading">
+          <div><h3 id="web-leads-heading">Web leads to check</h3>
+          <p>From the last Radar search and recent independent web research. Titles come from URLs. Confirm the brief, date, pay and eligibility on the original page. Sales actions are locked.</p></div>
+          <span id="web-leads-shown" class="result-count" aria-live="polite"></span>
+        </div>
+        <div id="web-lead-list"></div>
       </section>
       <section id="company-directory" class="panel archive-panel" aria-labelledby="company-directory-title" hidden>
         <div class="section-heading"><div><p class="eyebrow">HISTORICAL DIRECTORY</p><h3 id="company-directory-title">Companies &amp; people</h3><p>Every sales company retained across searches, with its opportunities and outreach in one place.</p></div><div class="company-directory-heading-actions"><span id="company-directory-count" class="result-count"></span><label for="company-directory-sort"><span>Sort companies</span><select id="company-directory-sort"><option value="RECENT">Recently found</option><option value="A_Z">Name A–Z</option><option value="Z_A">Name Z–A</option></select></label></div></div>
@@ -239,7 +250,7 @@
       </section>
       <section class="results-layout cards-mode">
         <div class="panel table-panel">
-          <div class="section-heading"><div><p class="eyebrow">DISPLAY → SELECT</p><h3 id="results-title">Sales opportunities & competitor intelligence</h3></div><span id="result-count" class="result-count"></span></div>
+          <div class="section-heading"><div><p class="eyebrow">DISPLAY → SELECT</p><h3 id="results-title">Opportunities</h3></div><span id="result-count" class="result-count"></span></div>
           <div class="table-scroll"><table><thead><tr>
             <th scope="col">Select</th><th scope="col"><button type="button" data-sort="company_bookmarked">★<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="fit_score">Fit<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="win_score">Win<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="title">Opportunity<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="company">Company<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="opportunity_kind">Type<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="budget_type">Budget<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="published_date">Date<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="first_seen">Found<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="last_seen">Last found<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="company_last_contacted_at">Outreach<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="contact_email">Contact<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="status">Status<span aria-hidden="true"> ↕</span></button></th><th scope="col"><button type="button" data-sort="source_url">Source<span aria-hidden="true"> ↕</span></button></th><th scope="col">Note</th>
           </tr></thead><tbody id="opportunity-body"></tbody></table></div>

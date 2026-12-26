@@ -78,6 +78,7 @@ test("one prepared background action advances all six paid phases and persists o
       search_status:"COMPLETE",
       records,
       opportunities:records,
+      review_links:core?[{source_url:"https://www.upwork.com/freelance-jobs/apply/Character-mesh-cleanup_~05",topic:"SCAN_PROCESSING",published_date:null,outreach_locked:true}]:[],
       rejected_candidates:core?[{id:"rejected-background-1",title:"Old human scan task",company:"Buyer",summary:"Candidate is no longer active.",source_url:"https://www.upwork.com/freelance-jobs/apply/Old-human-scan_~0999",source_id:"upwork",rejection_reason:"inactive_notice",rejection_stage:"NORMALIZATION",review_status:"PENDING",outreach_locked:true,first_seen:NOW,last_seen:NOW}]:[],
       coverage:input.shards.map((shard)=>({
         shard_id:shard.id,
@@ -119,10 +120,13 @@ test("one prepared background action advances all six paid phases and persists o
   const snapshot=await repository.snapshot();
   assert.equal(snapshot.opportunities.length,1);
   assert.equal(snapshot.last_search.mode,"ULTRA_MAX");
+  assert.equal(snapshot.last_search.review_links.length,1);
+  assert.equal(snapshot.last_search.review_links[0].outreach_locked,true);
+  assert.equal(snapshot.opportunities.length,1);
   assert.equal(snapshot.last_search.returned_count,1);
   assert.equal(snapshot.last_search.retry_allowed,false);
   assert.equal(snapshot.last_search.estimated_cost_usd,run.usage.cost_microusd/1_000_000);
-  assert.equal(snapshot.last_search.forensic_audit.schema_version,1);
+  assert.equal(snapshot.last_search.forensic_audit.schema_version,2);
   assert.equal(snapshot.last_search.forensic_audit.funnel.candidates_seen,1);
   assert.equal(snapshot.last_search.forensic_audit.funnel.detail_candidates_verified,1);
   assert.equal(snapshot.last_search.forensic_audit.funnel.accounting_complete,true);

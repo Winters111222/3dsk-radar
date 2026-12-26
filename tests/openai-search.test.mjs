@@ -310,3 +310,97 @@ test("an over-limit shard remains rejected, accounted and never retried", async(
   assert.equal(result.web_search_call_count,5);
   assert.equal(result.opportunities.length,1);
 });
+
+test("cached pilots contribute only exact search links and their full usage, never opportunity evidence",async()=>{
+  const {REVIEW_PILOTS}=await import("../src/server/ultra-review-links.mjs");
+  const workana="https://www.workana.com/job/modelado-de-personaje";
+  const reddit="https://www.reddit.com/r/HungryArtists/comments/abcd/hiring_game_character";
+  const regular={id:"adaptive_test",label:"Test",allowed_domains:["upwork.com"],focus:"ADAPTIVE_FOLLOWUP: test"};
+  const requests=[];
+  const result=await runWideOpportunitySearch({apiKey:"test",profile,nowIso:NOW,
+    searchProfile:"ULTRA_ADAPTIVE_FOLLOWUP",shards:[regular,...REVIEW_PILOTS],maxConcurrency:1,
+    fetchImpl:async(_url,init)=>{
+      const body=JSON.parse(init.body);
+      requests.push(body);
+      const url=[SOURCE,workana,reddit][requests.length-1];
+      const review_links=[{source_url:url,topic:"CHARACTER_ART",published_date:null},
+        {source_url:url+"-not-cited",topic:"CHARACTER_ART",published_date:null}];
+      const raw=apiResponse(JSON.stringify(url===SOURCE?{opportunities:[],review_links}:{review_links}));
+      raw.output[0].action.sources=[{url}];
+      raw.output[0].action.url=url+"-not-cited";
+      return Response.json(raw);
+    }});
+  assert.equal(requests.length,3);
+  assert.ok(requests[0].text.format.schema.required.includes("opportunities"));
+  assert.ok(requests[0].text.format.schema.required.includes("review_links"));
+  assert.doesNotMatch(requests[0].instructions,/Search intents to cover broadly/);
+  for (const body of requests.slice(1)) {
+    assert.equal(body.tools[0].external_web_access,false);
+    assert.deepEqual(body.text.format.schema.required,["review_links"]);
+    assert.equal(body.text.format.schema.properties.opportunities,undefined);
+    assert.deepEqual(body.include,["web_search_call.action.sources"]);
+  }
+  assert.equal(result.search_status,"COMPLETE");
+  assert.equal(result.usage.total_tokens,60);
+  assert.equal(result.web_search_call_count,3);
+  assert.equal(result.direct_source_requests,0);
+  assert.equal(result.records.length,0);
+  assert.deepEqual(result.review_links.map(item=>item.source_url),[SOURCE,workana,reddit]);
+  assert.ok(result.review_links.every(item=>item.outreach_locked));
+  assert.equal(result.counters.candidates_seen,0);
+});
+
+test("review-only result cannot inject a sales record or rescue a failed standard search",async()=>{
+  const {REVIEW_PILOTS}=await import("../src/server/ultra-review-links.mjs");
+  const {parseStructuredSearchResponse}=await import("../src/server/normalize.mjs");
+  assert.throws(()=>parseStructuredSearchResponse(apiResponse(JSON.stringify({opportunities:[validCandidate()],review_links:[]})),
+    {reviewOnly:true}),/INVALID_REVIEW_ONLY_RESPONSE/);
+  const input={apiKey:"test",profile,nowIso:NOW,shards:[REVIEW_PILOTS[0]],fetchImpl:async()=>{
+    const raw=apiResponse(JSON.stringify({review_links:[]}));
+    raw.output[0].action.sources=[{url:"https://www.workana.com/job/modelado-de-personaje"}];
+    return Response.json(raw);
+  }};
+  await assert.rejects(runWideOpportunitySearch(input),/INVALID_REVIEW_PROFILE/);
+  await assert.rejects(runWideOpportunitySearch({...input,searchProfile:"ULTRA_ADAPTIVE_FOLLOWUP"}),{code:"WIDE_SEARCH_ALL_SHARDS_FAILED"});
+});
+
+test("a measured missing detail is partial and paid once, without cross-credit or an extra request",async()=>{
+  const other=SOURCE+"1";
+  const shards=[SOURCE,other].map((candidate_source_url,i)=>({id:"verify_"+i,label:"Detail",candidate_source_url,
+    allowed_domains:["upwork.com"],focus:"DETAIL_VERIFICATION: test"}));
+  for (const scenario of ["miss","unknown","transport","other-domain","swap"]) {
+    let calls=0;
+    const result=await runWideOpportunitySearch({apiKey:"test",profile,nowIso:NOW,shards,
+      includeVerificationEvidence:true,searchProfile:"ULTRA_DETAIL_VERIFICATION",maxConcurrency:1,
+      fetchImpl:async()=>{
+        calls++;
+        const raw=apiResponse(JSON.stringify({opportunities:[validCandidate()],detail_rejection:null}));
+        if(calls===2) {
+          if(scenario==="unknown")delete raw.usage;
+          if(scenario==="transport")return Response.json({error:{code:"DETAIL_SOURCE_NOT_CONFIRMED"}},{status:500});
+          if(scenario==="other-domain")raw.output[0].action.sources=[{url:"https://example.com/other"}];
+          if(scenario==="swap")raw.output[0].action.sources.push({url:other});
+        }
+        return Response.json(raw);
+      }});
+    assert.equal(calls,2);
+    assert.equal(result.opportunities.length,1);
+    assert.equal(result.opportunities[0].source_url,SOURCE);
+    assert.equal(result.coverage[1].candidates_seen,0);
+    if(scenario==="miss") {
+      assert.equal(result.coverage[1].error_code,"DETAIL_SOURCE_NOT_CONFIRMED");
+      assert.deepEqual(result.coverage[1].verified_source_urls,[]);
+      assert.equal(result.search_status,"PARTIAL");
+      assert.equal(result.usage.total_tokens,40);
+      assert.equal(result.web_search_call_count,2);
+    } else assert.notEqual(result.coverage[1].error_code,"DETAIL_SOURCE_NOT_CONFIRMED");
+  }
+});
+
+test("one qualifying project repeated across queries only credits the first matching query", async()=>{
+  const shards=["test_a","test_b"].map(id=>({id,label:id,allowed_domains:["upwork.com"],focus:"Facial capture"}));
+  const result=await runWideOpportunitySearch({apiKey:"test",profile,nowIso:NOW,shards,searchProfile:"ULTRA_CORE_DISCOVERY",
+    fetchImpl:async()=>Response.json(apiResponse(JSON.stringify({opportunities:[validCandidate()],review_links:[]})))});
+  assert.deepEqual(result.coverage.map(c=>c.qualified_projects),[1,0]);
+  assert.equal(result.opportunities.length,1);
+});

@@ -1,3 +1,4 @@
+import { projectPriority, matchesPeriod } from "./project-priority.mjs";
 import { opportunityReview, commercialKind, actionableOpportunity } from "./opportunity-review.mjs";
 export const CATEGORIES = {
   FULL_PIPELINE: "Full Character Pipeline", CAPTURE: "Capture / Scanning",
@@ -11,21 +12,40 @@ export const CATEGORIES = {
   HERITAGE_FUNDING_PARTNERSHIP: "Heritage Funding / Partnership", OTHER_RELEVANT: "Other Relevant"
 };
 export const SORTS = {
+  relevance: "Best match for 3D.sk",
   fit_score: "Fit", win_score: "Win", title: "Opportunity", company: "Company",
   opportunity_kind: "Type", engagement_track: "B2B / Individual", budget_type: "Budget provenance", published_date: "Date",
   first_seen: "First found", last_seen: "Last found", company_last_contacted_at: "Last outreach", contact_email: "Contact", status: "Status",
   company_bookmarked: "Bookmark", source_url: "Source"
 };
+function searchText(value) {
+  return String(value || "").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase()
+    .replace(/[_./–—-]+/g, " ").replace(/\s+/g," ").trim();
+}
+
 export function matchesSavedSearch(item, query = "") {
-  const text = [item.title,item.company,item.summary,...(item.categories || []).map(category=>CATEGORIES[category] || category)].join(" ").toLocaleLowerCase();
-  return String(query).trim().toLocaleLowerCase().split(/\s+/).filter(Boolean).every(word=>text.includes(word));
+  const terms = searchText(query);
+  if (!terms) return true;
+  const text = searchText([
+    item.title, item.company, item.summary, item.location, item.source_domain,
+    item.source_url, item.source_id, item.remote_scope, item.engagement_track,
+    ...(item.categories || []).map(category=>CATEGORIES[category] || category),
+    ...(item.why_it_fits || [])
+  ].join(" "));
+  return terms.split(" ").every(word=>text.includes(word));
 }
 const dates = new Set(["published_date", "company_last_contacted_at", "first_seen", "last_seen"]);
 const numbers = new Set(["fit_score", "win_score", "company_bookmarked"]);
 export function visibleResults(items, filters) {
   const {view="ALL", status="ALL", minFit=0, categories=[], sortKey="win_score", sortDirection="desc"} = filters;
-  const key = Object.hasOwn(SORTS, sortKey) ? sortKey : "win_score";
+  const key = Object.hasOwn(SORTS, sortKey) && !(view==="COMPETITORS" && sortKey==="relevance") ? sortKey : "win_score";
+  const now = filters.now ?? Date.now();
+  const ranks = new Map();
   const value = (item) => {
+    if (key === "relevance") {
+      if (!ranks.has(item)) ranks.set(item,projectPriority(item,now).rank);
+      return ranks.get(item);
+    }
     const raw = item[key];
     if (raw === null || raw === undefined || raw === "") return null;
     if (dates.has(key)) { const n = Date.parse(raw); return Number.isFinite(n) ? n : null; }
@@ -43,7 +63,7 @@ export function visibleResults(items, filters) {
             : view === "B2B_STUDIO" || view === "INDIVIDUAL_FREELANCE" ? engagementTrack === view
               : view === "EMPLOYMENT_SIGNAL" ? commercialKind(item).key === view
                 : item.opportunity_kind === view && commercialKind(item).key !== "EMPLOYMENT_SIGNAL"));
-    return viewMatches && (!filters.freshness || filters.freshness === "ALL" || view === "COMPETITORS" || opportunityReview(item, filters.now).bucket === filters.freshness) && matchesSavedSearch(item, filters.query) &&
+    return viewMatches && (view==="COMPETITORS" || matchesPeriod(item,filters.period,now)) && (!filters.freshness || filters.freshness === "ALL" || view === "COMPETITORS" || opportunityReview(item, filters.now).bucket === filters.freshness) && matchesSavedSearch(item, filters.query) &&
     (status === "ALL" || item.status === status) && item.fit_score >= minFit &&
     (!categories.length || categories.some(category => item.categories?.includes(category)));
   }).sort((a,b) => {
@@ -57,7 +77,7 @@ export function visibleResults(items, filters) {
 
 export function visibleRejectedResults(items,filters={}) {
   const {categories=[],sortKey="win_score",sortDirection="desc"}=filters;
-  const key=Object.hasOwn(SORTS,sortKey)?sortKey:"win_score";
+  const key=sortKey!=="relevance"&&Object.hasOwn(SORTS,sortKey)?sortKey:"win_score";
   return [...items].filter((item)=>matchesSavedSearch(item,filters.query)&&(!categories.length||categories.some((category)=>item.categories?.includes(category)))).sort((left,right)=>{
     const leftValue=left?.[key]??null,rightValue=right?.[key]??null;
     if (leftValue===null&&rightValue!==null) return 1;

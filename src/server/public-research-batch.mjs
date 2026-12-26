@@ -1,0 +1,63 @@
+// Public project pages only. Unverified pointers, automatically expire after seven UTC dates.
+export const PUBLIC_RESEARCH = {
+  "checked": "2026-12-26",
+  "links": [
+    [
+      "https://www.upwork.com/freelance-jobs/apply/character-artist-realistic-male-bodybuilder-for-web-app_~022136243275182476015",
+      "WRAP_FACS",
+      "2026-12-24",
+      "TERMS"
+    ],
+    [
+      "https://www.upwork.com/freelance-jobs/apply/ZBrush-sculptor-hyperreal-life-size-figures-from-photos_~022134867533217212548",
+      "LIKENESS",
+      "2026-12-21"
+    ],
+    [
+      "https://www.reddit.com/r/HungryArtists/comments/1ytzvg0/hiring_looking_for_3d_model_for_game_modding",
+      "CHARACTER_ART",
+      "2026-12-26"
+    ],
+    [
+      "https://www.freelancer.com/projects/3d-animation/realistic-game-character-model-40878287",
+      "CHARACTER_ART",
+      null
+    ],
+    [
+      "https://www.upwork.com/freelance-jobs/apply/character-artist-photorealistic-people-for-real-time_~022136162558268106915",
+      "LIKENESS",
+      null
+    ],
+    [
+      "https://www.workana.com/job/modelado-3d-y-rig-facial-arkit-52-blendshapes-para-personaje-animado-en-tiempo-real",
+      "WRAP_FACS",
+      "2026-12-08"
+    ],
+    [
+      "https://www.reddit.com/r/gameDevClassifieds/comments/1yadaoz/paid_senior_3d_character_artist_for_goodies",
+      "CHARACTER_ART",
+      null
+    ],
+    [
+      "https://www.upwork.com/freelance-jobs/apply/Character-Artist-for-Stylized-Characters-Web-ARKit-Blendshapes-Rokoko-Paid-Test_~022131488278512672053",
+      "PAID_TEST",
+      "2026-12-11",
+      "TERMS"
+    ],
+    [
+      "https://www.workana.com/job/modelado-3d-de-personaje-y-escenario-optimizado-para-unity",
+      "CHARACTER_ART",
+      "2026-12-14"
+    ],
+    [
+      "https://www.upwork.com/freelance-jobs/apply/artist-make-our-male-female-game-characters-attractive-Blender_~022128646897892459712",
+      "CHARACTER_ART",
+      null
+    ],
+    [
+      "https://www.freelancer.com/projects/blender/character-artist-needed-convert-fantasy",
+      "CHARACTER_ART",
+      null
+    ]
+  ]
+};

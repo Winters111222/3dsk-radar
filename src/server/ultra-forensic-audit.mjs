@@ -1,6 +1,6 @@
 import { normalizeUrl } from "./normalize.mjs";
 
-export const ULTRA_FORENSIC_SCHEMA_VERSION = 1;
+export const ULTRA_FORENSIC_SCHEMA_VERSION = 2;
 export const ULTRA_FORENSIC_DISCOVERY_PHASE_IDS = Object.freeze([
   "CORE_DISCOVERY",
   "PROCUREMENT_FUNDING",
@@ -100,12 +100,14 @@ export function buildUltraForensicAudit({run, phaseOutputs, detailOutput, persis
   const selected = integer(verification.selected_candidates);
   const verified = integer(verification.verified_candidates);
   const preTruthRejected = Math.max(0, totalSeen - acceptedOccurrences);
-  const duplicateOccurrences = Math.max(0, acceptedOccurrences - selected);
+  const ledger = acceptedLedger(phaseOutputs, verification.candidate_results);
+  const duplicateOccurrences = ledger.reduce((sum, item) => sum + item.accepted_occurrences - 1, 0);
+  const notSelected = ledger.filter(item => item.detail_status === "NOT_SELECTED").length;
   const detailRejected = Math.max(0, selected - verified);
   const finalNew = integer(persistence?.new_count);
   const finalUpdated = integer(persistence?.updated_count);
   const verifiedNotPersisted = Math.max(0, verified - finalNew - finalUpdated);
-  const accountedNonFinal = preTruthRejected + duplicateOccurrences + detailRejected + verifiedNotPersisted;
+  const accountedNonFinal = preTruthRejected + duplicateOccurrences + notSelected + detailRejected + verifiedNotPersisted;
   const aggregateReasons = {};
   const exactCandidateLevelRejectionsAvailable=phaseOutputs.length===ULTRA_FORENSIC_DISCOVERY_PHASE_IDS.length
     && phaseOutputs.every((output)=>Array.isArray((output?.payload||output)?.rejected_candidates));
@@ -133,6 +135,7 @@ export function buildUltraForensicAudit({run, phaseOutputs, detailOutput, persis
       rejected_before_detail:preTruthRejected,
       detail_candidates_selected:selected,
       duplicate_accepted_occurrences:duplicateOccurrences,
+      unique_not_selected:notSelected,
       detail_candidates_rejected:detailRejected,
       detail_candidates_verified:verified,
       final_new_sales:finalNew,
@@ -143,6 +146,6 @@ export function buildUltraForensicAudit({run, phaseOutputs, detailOutput, persis
     },
     rejection_reasons:counts(aggregateReasons),
     phases:discovery,
-    accepted_candidate_ledger:acceptedLedger(phaseOutputs, verification.candidate_results)
+    accepted_candidate_ledger:ledger
   };
 }

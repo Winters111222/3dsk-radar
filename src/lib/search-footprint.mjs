@@ -4,6 +4,7 @@ export function searchFootprint(run) {
   const topics = (Array.isArray(run?.coverage) ? run.coverage : []).map(item => ({
     label: item.shard_label || item.shard_id || "Unnamed search topic",
     status: item.status || "UNKNOWN", calls: number(item.web_search_calls),
+    qualified:number(item.qualified_projects), hints:number(item.hints_supplied), reviewLinks:number(item.review_links),
     consulted: number(item.consulted_urls), error: item.error_code || null
   }));
   const sources = (Array.isArray(run?.diagnostics?.source_yield) ? run.diagnostics.source_yield : [])
