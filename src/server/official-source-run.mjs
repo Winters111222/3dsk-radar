@@ -76,7 +76,8 @@ function safeErrorCode(error) {
 function dedupeHints(items) {
   const seen = new Set();
   return items.filter((item) => {
-    const key = item.source_url || `${item.source_id}:${item.source_item_id}`;
+    const project = item.source_id === "upwork_alert_bridge" && item.source_url?.match(/~([a-z0-9]+)\/?$/i);
+    const key = project ? "upwork:" + project[1] : item.source_url || `${item.source_id}:${item.source_item_id}`;
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -145,7 +146,7 @@ export function officialHintsForShard(discovery, shardId) {
 
 export function mergeStoredSourceSignals(discovery, signals, nowIso, maxSignals = 25) {
   const cutoff = Date.parse(nowIso) - 30 * 24 * 60 * 60 * 1000;
-  const normalized = (Array.isArray(signals) ? signals : []).filter((item) => {
+  const normalized = dedupeHints((Array.isArray(signals) ? signals : []).filter((item) => {
     const published = Date.parse(String(item?.published_at || ""));
     return item?.discovery_only === true
       && item?.requires_original_verification === true
@@ -153,7 +154,7 @@ export function mergeStoredSourceSignals(discovery, signals, nowIso, maxSignals 
       && Number.isFinite(published)
       && published >= cutoff
       && published <= Date.parse(nowIso);
-  }).sort((left, right) => Date.parse(right.published_at) - Date.parse(left.published_at)).slice(0, Math.max(0, Math.min(25, Number(maxSignals) || 25)))
+  }).sort((left, right) => Date.parse(right.published_at) - Date.parse(left.published_at))).slice(0, Math.max(0, Math.min(25, Number(maxSignals) || 25)))
     .map((item) => ({
       source_id:item.source_id,
       source_item_id:item.source_event_id,

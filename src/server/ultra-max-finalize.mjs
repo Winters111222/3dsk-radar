@@ -1,3 +1,4 @@
+import { collectReviewLinks } from "./ultra-review-links.mjs";
 import { loadUltraDetailEvidence } from "./ultra-detail-verification.mjs";
 import { buildUltraForensicAudit } from "./ultra-forensic-audit.mjs";
 import { collectUltraRejectedCandidates } from "./ultra-rejected-candidates.mjs";
@@ -43,6 +44,7 @@ export async function persistUltraMaxVerifiedResults({repository,run,detailOutpu
       rejection_reasons:Object.fromEntries(rejectedCandidates.reduce((map,item)=>map.set(item.rejection_reason,(map.get(item.rejection_reason)||0)+1),new Map())),
       zero_result_reason:records.length?null:"NO_VERIFIED_RESULTS_AFTER_DETAIL"
     },
+    review_links:collectReviewLinks(payloads, nowIso),
     rejected_candidates:rejectedCandidates,
     returned_count:records.length,
     counters:{

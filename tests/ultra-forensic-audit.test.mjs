@@ -32,6 +32,7 @@ test("forensic audit accounts for pre-truth rejection, cross-phase duplicates an
     rejected_before_detail:6,
     detail_candidates_selected:2,
     duplicate_accepted_occurrences:2,
+    unique_not_selected:0,
     detail_candidates_rejected:1,
     detail_candidates_verified:1,
     final_new_sales:1,

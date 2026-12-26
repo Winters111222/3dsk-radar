@@ -202,3 +202,33 @@ test("DETAIL_VERIFICATION completes without paid dispatch when discovery found n
   assert.equal(completed.run.paid_coordinator_version,20);
   assert.equal(completed.result.payload.completion_reason,"NO_VERIFIABLE_SALES_CANDIDATES");
 });
+
+test("a partial measured miss never promotes that URL and keeps independently verified siblings",async()=>{
+  for (const includeMiss of [false,true]) {
+    const repository=createStateRepository(memoryStore());
+    const coordinator=memoryPaidCoordinator({capMicrousd:15_000_000,lifecycleMode:"MULTI_OPERATION"});
+    const run=await rootAfterAdaptive(repository,coordinator);
+    const execute=createUltraDetailVerificationExecutor({repository,coordinator,apiKey:"test-key",profile:PROFILE,nowIso:NOW,searchRunner:async({shards})=>{
+      const records=[candidate("CORE_DISCOVERY")];
+      if (includeMiss) records.push(candidate("SIGNAL_EXPANSION"));
+      const result=searchResult(shards,{records,overrides:{search_status:"PARTIAL"}});
+      const index=shards.findIndex(shard=>shard.candidate_source_url===URLS.SIGNAL_EXPANSION);
+      Object.assign(result.coverage[index],{status:"FAILED",verified_source_urls:[],error_code:"DETAIL_SOURCE_NOT_CONFIRMED"});
+      return result;
+    }});
+    const pending=executeUltraMaxPhase({repository,runId:run.run_id,phaseId:"DETAIL_VERIFICATION",
+      operationId:ultraMaxNextOperationId(run,"DETAIL_VERIFICATION"),nowIso:NOW,execute});
+    if (includeMiss) {
+      await assert.rejects(pending,/ULTRA_PAID_DISPATCH_UNCERTAIN/);
+    } else {
+      const completed=await pending;
+      const payload=completed.result.payload;
+      assert.equal(payload.search_status,"PARTIAL");
+      assert.deepEqual(payload.records.map(record=>record.source_url),[URLS.CORE_DISCOVERY]);
+      const missed=payload.verification.candidate_results.find(item=>item.source_url===URLS.SIGNAL_EXPANSION);
+      assert.equal(missed.status,"REJECTED");
+      assert.equal(missed.rejection_reason,"detail_evidence_missing");
+      assert.equal(completed.run.usage.openai_requests,54);
+    }
+  }
+});

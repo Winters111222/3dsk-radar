@@ -19,7 +19,7 @@ test('director interactions render real app code with isolated, read-only API mo
     calls.push({path,method:options.method||'GET'});
     assert.equal(options.method||'GET','GET','UI navigation must not write data or run paid operations');
     const payload=path==='/api/health'?{paid_ai_state:'LOCKED',source_collection:'LOCKED'}:
-      path==='/api/opportunities'?{ok:true,opportunities:fixtures,rejected_candidates:[rejected],companies:[],last_search:{completed_at:'2026-09-10T09:00:00Z',coverage:[{shard_label:'Human cleanup',status:'COMPLETE',web_search_calls:1,consulted_urls:2}],diagnostics:{source_yield:[{source_label:'Example',consulted_urls:2,candidates_seen:1,returned:0}]},forensic_audit:{accepted_candidate_ledger:[{title:'Rejected human scan task',source_url:'https://example.com/rejected',detail_status:'REJECTED'}]}}}:
+      path==='/api/opportunities'?{ok:true,opportunities:fixtures,rejected_candidates:[rejected],companies:[],last_search:{review_links:[{source_url:'https://www.workana.com/job/modelado-de-personaje',topic:'CHARACTER_ART',published_date:null,outreach_locked:true}],completed_at:'2026-09-10T09:00:00Z',coverage:[{shard_label:'Human cleanup',status:'COMPLETE',web_search_calls:1,consulted_urls:2}],diagnostics:{source_yield:[{source_label:'Example',consulted_urls:2,candidates_seen:1,returned:0}]},forensic_audit:{accepted_candidate_ledger:[{title:'Rejected human scan task',source_url:'https://example.com/rejected',detail_status:'REJECTED'}]}}}:
       {ok:true,run:null,candidates:[]};
     return{ok:true,json:async()=>payload};
   };
@@ -47,7 +47,25 @@ test('director interactions render real app code with isolated, read-only API mo
   assert.ok(document.querySelectorAll('#detail-panel .detail-disclosure').length>=3);
   assert.match(document.querySelector('#search-footprint-content').textContent,/Human cleanup/);
   assert.match(document.querySelector('#search-footprint-content').textContent,/example.com/);
-  const input=document.querySelector('#opportunity-search');input.value='no-such-buyer';input.dispatchEvent(new window.Event('input'));
+  const input=document.querySelector('#opportunity-search');
+  click('#filter-toggle');
+  assert.equal(document.querySelector('#result-filters').hidden,false);
+  click('#filter-toggle');
+  assert.equal(document.querySelector('#result-filters').hidden,true);
+  click('[data-view="WEB_LEADS"]');
+  assert.equal(document.querySelector('#web-lead-count').textContent,'1');
+  assert.equal(document.querySelector('#web-leads').hidden,false);
+  assert.equal(document.querySelector('.results-layout').hidden,true);
+  assert.equal(document.querySelector('#web-lead-list a').getAttribute('href'),'https://www.workana.com/job/modelado-de-personaje');
+  assert.equal(document.querySelector('#web-leads button, [data-generate-response]'),null);
+  input.value='workana character';input.dispatchEvent(new window.Event('input'));
+  assert.equal(document.querySelectorAll('#web-lead-list a').length,1);
+  input.value='unmatched';input.dispatchEvent(new window.Event('input'));
+  assert.equal(document.querySelectorAll('#web-lead-list a').length,0);
+  click('[data-section="opportunities"]');
+  assert.equal(input.value,'');
+  assert.equal(totalRows(),originalCount);
+  input.value='no-such-buyer';input.dispatchEvent(new window.Event('input'));
   assert.equal(document.querySelectorAll('#opportunity-body tr[data-id]').length,0);
   assert.match(document.querySelector('#opportunity-body').textContent,/Check freshness.*Reset filters/);
   click('#reset-filters');assert.ok(document.querySelectorAll('#opportunity-body tr[data-id]').length>0);
@@ -76,5 +94,10 @@ test('director interactions render real app code with isolated, read-only API mo
   assert.equal(document.querySelector('#detail-panel [data-generate-response]'),null);
   assert.equal(document.querySelectorAll('#opportunity-body tr[data-id]').length,1);
   click('[data-view="ALL"]');assert.ok(document.querySelectorAll('#opportunity-body tr[data-id]').length>0);
+  click('[data-view="WEB_LEADS"]');
+  click('#signout-button');
+  assert.equal(document.querySelector('#web-lead-count').textContent,'0');
+  assert.equal(document.querySelector('#web-lead-list a'),null);
+  assert.equal(totalRows(),0);
   assert.ok(calls.length>=2);assert.ok(calls.every(call=>call.method==='GET'));
 });

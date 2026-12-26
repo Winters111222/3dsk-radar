@@ -2,6 +2,8 @@
 
 Malý interní webový nástroj pro 3D.sk, který na požádání vyhledá aktuální worldwide B2B/freelance/outsourcing příležitosti relevantní pro 3D.sk, seřadí je podle fitu a připraví personalizovanou obchodní odpověď.
 
+[Jak funguje širší hledání, Web leads a měření výsledků](docs/DISCOVERY_REVIEW_CZ.md)
+
 ## Cíl MVP
 
 Jedna jednoduchá webová stránka dostupná přes link:

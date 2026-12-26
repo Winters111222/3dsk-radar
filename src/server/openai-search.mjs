@@ -1,3 +1,4 @@
+import { configureReviewRequest, selectReviewLinks } from "./ultra-review-links.mjs";
 import { buildOpenAIRequest } from "./search-contract.mjs";
 import { DETAIL_REJECTION_REASONS } from "../lib/rejection-reasons.mjs";
 import {
@@ -118,6 +119,13 @@ function syntheticResponse(successful, model) {
   return { id:"wide-search-combined", model:successful.find((item) => item.raw?.model)?.raw.model || model, usage, output };
 }
 
+// A query, a model annotation or a requested URL alone does not count as a search result.
+function citedSearchSources(raw) {
+  return new Set((raw.output || []).filter(item => item?.type === "web_search_call")
+    .flatMap(item => Array.isArray(item.action?.sources) ? item.action.sources : [])
+    .map(source => normalizeUrl(source?.url)).filter(Boolean));
+}
+
 function failureCode(error) {
   if (error?.name === "TimeoutError" || error?.name === "AbortError") return "TIMEOUT";
   return String(error?.code || "REQUEST_FAILED").slice(0, 80);
@@ -171,11 +179,12 @@ export async function runWideOpportunitySearch({
     throw error;
   }
 
+  const reviewEnabled = ["ULTRA_CORE_DISCOVERY", "ULTRA_MULTILINGUAL_LONG_TAIL", "ULTRA_SIGNAL_EXPANSION", "ULTRA_ADAPTIVE_FOLLOWUP"].includes(searchProfile);
   const settled = await mapWithConcurrency(shards, maxConcurrency, async (shard) => {
     const discoveryHints = [
       ...firecrawlHintsForShard(preDiscovery, shard.id),
       ...officialHintsForShard(officialDiscovery, shard.id)
-    ].slice(0, 12);
+    ].slice(0, 8);
     const firecrawlVerifiedUrls = firecrawlVerifiedUrlsForShard(preDiscovery, shard.id);
     const requestBody = buildOpenAIRequest({
       profile,
@@ -187,15 +196,18 @@ export async function runWideOpportunitySearch({
       maxOutputTokens:maxOutputTokensPerShard,
       allowedDomains:shard.allowed_domains,
       searchFocus:shard.focus,
+      focusOnly:searchProfile.startsWith("ULTRA_"),
       shardLabel:shard.label,
       searchContextSize:"high",
       discoveryHints,
       signalOnlyDomains:shard.signal_only_domains || []
     });
+    if (shard.review_only && searchProfile !== "ULTRA_ADAPTIVE_FOLLOWUP") throw new Error("INVALID_REVIEW_PROFILE");
+    if (reviewEnabled) configureReviewRequest(requestBody, shard, nowIso);
     let raw = null;
     try {
       raw = await callOpenAIResponses({ apiKey, body:requestBody, fetchImpl, timeoutMs });
-      const parsed = parseStructuredSearchResponse(raw);
+      const parsed = parseStructuredSearchResponse(raw, {reviewOnly:shard.review_only});
       // A contradictory model response must never promote the rejected candidate.
       if (shard.candidate_source_url && parsed.detail_rejection != null) parsed.opportunities=[];
       const webCalls = countWebSearchCalls(raw);
@@ -204,6 +216,19 @@ export async function runWideOpportunitySearch({
         const error = new Error("Shard did not honor the hosted web-search boundary");
         error.code = "WIDE_SEARCH_TOOL_BOUNDARY_INVALID";
         throw error;
+      }
+      // A settled, measured web response can explicitly miss its assigned
+      // detail. Quarantine just that URL. Unknown usage, transport failures,
+      // malformed responses and boundary violations retain fail-closed handling.
+      if (includeVerificationEvidence && shard.candidate_source_url
+        && Number.isSafeInteger(raw?.usage?.input_tokens) && raw.usage.input_tokens > 0
+        && Number.isSafeInteger(raw.usage.output_tokens) && raw.usage.output_tokens >= 0
+        && [...sourceUrls].every(url => urlMatchesAllowedDomain(url,shard.allowed_domains))
+        && !sourceUrls.has(normalizeUrl(shard.candidate_source_url))) {
+        return {
+          ok:false, shard, raw, web_calls:webCalls, consulted_urls:sourceUrls.size,
+          firecrawl_verified_urls:0, error_code:"DETAIL_SOURCE_NOT_CONFIRMED"
+        };
       }
       if (!sourceUrls.size) {
         const error = new Error("Shard returned no verifiable hosted-search sources");
@@ -219,6 +244,7 @@ export async function runWideOpportunitySearch({
       parsed.opportunities = parsed.opportunities.filter((candidate) => {
         const sourceUrl = normalizeUrl(candidate?.source_url);
         return sourceUrl
+          && (!shard.candidate_source_url || sourceUrl === normalizeUrl(shard.candidate_source_url))
           && trustedUrls.has(sourceUrl)
           && urlMatchesAllowedDomain(sourceUrl, shard.allowed_domains)
           && !urlMatchesAllowedDomain(sourceUrl, shard.signal_only_domains || []);
@@ -228,6 +254,8 @@ export async function runWideOpportunitySearch({
         shard,
         raw,
         parsed,
+        review_links:reviewEnabled ? selectReviewLinks(parsed.review_links, citedSearchSources(raw), shard, nowIso) : [],
+        hints_supplied:discoveryHints.length,
         verified_source_urls:[...sourceUrls],
         web_calls:webCalls,
         consulted_urls:new Set([...sourceUrls, ...discoveryHints.map((item) => item.url)]).size,
@@ -241,20 +269,22 @@ export async function runWideOpportunitySearch({
         web_calls:countWebSearchCalls(raw),
         consulted_urls:new Set([...extractWebSourceUrls(raw), ...discoveryHints.map((item) => item.url)]).size,
         firecrawl_verified_urls:firecrawlVerifiedUrls.size,
-        error_code:failureCode(error)
+        error_code:error?.code==="DETAIL_SOURCE_NOT_CONFIRMED" ? "REQUEST_FAILED" : failureCode(error)
       };
     }
   });
 
   const successful = settled.filter((item) => item.ok);
-  if (!successful.length) {
+  const standard = successful.filter(item => !item.shard.review_only);
+  if (!standard.length) {
     const error = new Error("All required wide-search coverage shards failed; no result was persisted");
     error.code = "WIDE_SEARCH_ALL_SHARDS_FAILED";
     error.coverage = settled.map((item) => ({ shard_id:item.shard.id, status:"FAILED", error_code:item.error_code }));
     throw error;
   }
 
-  const combined = syntheticResponse(successful, model);
+  // Cached discovery routes may never support a contact, budget, or opportunity.
+  const combined = syntheticResponse(standard, model);
   const firecrawlVerifiedUrls = new Set(preDiscovery?.verified_urls || []);
   const normalized = normalizeSearchResponse(combined, {
     nowIso,
@@ -283,6 +313,7 @@ export async function runWideOpportunitySearch({
     consulted_urls:item.consulted_urls,
     ...(includeVerificationEvidence ? { verified_source_urls:item.verified_source_urls } : {}),
     candidates_seen:item.parsed.opportunities.length,
+    ...(reviewEnabled ? {review_only:Boolean(item.shard.review_only), review_links:item.review_links.length, hints_supplied:item.hints_supplied} : {}),
     web_search_calls:item.web_calls,
     firecrawl_verified_urls:item.firecrawl_verified_urls,
     error_code:null
@@ -301,6 +332,7 @@ export async function runWideOpportunitySearch({
 
   return {
     ...normalized,
+    ...(reviewEnabled ? {review_links:successful.flatMap(item => item.review_links)} : {}),
     detail_rejections:successful.filter((item)=>item.shard.candidate_source_url && !item.parsed.opportunities.length).map((item)=>({
       source_url:item.shard.candidate_source_url,
       rejection_reason:normalizeUrl(item.parsed.detail_rejection?.source_url)===normalizeUrl(item.shard.candidate_source_url)

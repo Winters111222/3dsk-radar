@@ -16,9 +16,21 @@ export const SORTS = {
   first_seen: "First found", last_seen: "Last found", company_last_contacted_at: "Last outreach", contact_email: "Contact", status: "Status",
   company_bookmarked: "Bookmark", source_url: "Source"
 };
+function searchText(value) {
+  return String(value || "").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase()
+    .replace(/[_./–—-]+/g, " ").replace(/\s+/g," ").trim();
+}
+
 export function matchesSavedSearch(item, query = "") {
-  const text = [item.title,item.company,item.summary,...(item.categories || []).map(category=>CATEGORIES[category] || category)].join(" ").toLocaleLowerCase();
-  return String(query).trim().toLocaleLowerCase().split(/\s+/).filter(Boolean).every(word=>text.includes(word));
+  const terms = searchText(query);
+  if (!terms) return true;
+  const text = searchText([
+    item.title, item.company, item.summary, item.location, item.source_domain,
+    item.source_url, item.source_id, item.remote_scope, item.engagement_track,
+    ...(item.categories || []).map(category=>CATEGORIES[category] || category),
+    ...(item.why_it_fits || [])
+  ].join(" "));
+  return terms.split(" ").every(word=>text.includes(word));
 }
 const dates = new Set(["published_date", "company_last_contacted_at", "first_seen", "last_seen"]);
 const numbers = new Set(["fit_score", "win_score", "company_bookmarked"]);

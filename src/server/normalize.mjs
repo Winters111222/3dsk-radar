@@ -76,7 +76,7 @@ export function extractOutputText(response) {
   return chunks.join("\n").trim();
 }
 
-export function parseStructuredSearchResponse(response) {
+export function parseStructuredSearchResponse(response, {reviewOnly = false} = {}) {
   const text = extractOutputText(response);
   if (!text) throw new Error("OpenAI response contained no structured output text");
   let parsed;
@@ -84,6 +84,10 @@ export function parseStructuredSearchResponse(response) {
     parsed = JSON.parse(text);
   } catch {
     throw new Error("OpenAI structured output was not valid JSON");
+  }
+  if (reviewOnly) {
+    if (!Array.isArray(parsed?.review_links) || Object.hasOwn(parsed, "opportunities")) throw new Error("INVALID_REVIEW_ONLY_RESPONSE");
+    return {opportunities:[], review_links:parsed.review_links};
   }
   if (!parsed || !Array.isArray(parsed.opportunities)) throw new Error("OpenAI structured output is missing opportunities[]");
   return parsed;

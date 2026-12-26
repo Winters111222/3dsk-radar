@@ -1,3 +1,4 @@
+import { normalizeUrl } from "./normalize.mjs";
 import { ultraMaxNextOperationId } from "./ultra-max-run-contract.mjs";
 import { createUltraHostedDiscoveryExecutor } from "./ultra-hosted-discovery.mjs";
 import {
@@ -73,15 +74,22 @@ function discoveryHints(candidates,shards) {
 }
 
 function exactResultValidator(shards) {
-  const urls=new Set(shards.map((shard)=>shard.candidate_source_url));
   const byShard=new Map(shards.map((shard)=>[shard.id,shard.candidate_source_url]));
-  return (result)=>Array.isArray(result.coverage)
-    && result.coverage.length===shards.length
-    && result.coverage.every((item)=>byShard.has(item?.shard_id)
-      && Array.isArray(item.verified_source_urls)
-      && item.verified_source_urls.includes(byShard.get(item.shard_id)))
-    && new Set(result.coverage.map((item)=>item.shard_id)).size===shards.length
-    && result.opportunities.every((record)=>urls.has(record?.source_url));
+  return (result)=>{
+    if (!Array.isArray(result.coverage) || result.coverage.length !== shards.length) return false;
+    const confirmed = new Set();
+    const seen = new Set();
+    for (const item of result.coverage) {
+      const expected = byShard.get(item?.shard_id);
+      if (!expected || seen.has(item.shard_id) || !Array.isArray(item.verified_source_urls)) return false;
+      seen.add(item.shard_id);
+      if (item.status === "FAILED" && item.error_code === "DETAIL_SOURCE_NOT_CONFIRMED"
+        && result.search_status === "PARTIAL" && item.verified_source_urls.length === 0) continue;
+      if (item.status !== "COMPLETE" || !item.verified_source_urls.includes(expected)) return false;
+      confirmed.add(expected);
+    }
+    return confirmed.size > 0 && result.opportunities.every(record => confirmed.has(record?.source_url));
+  };
 }
 
 function detailPayloadDecorator(candidates) {
@@ -114,7 +122,9 @@ export function createUltraDetailVerificationExecutor({repository,...dependencie
     const capacity=detailCapacity(context.run);
     if (capacity<1) return {complete:true,usage:{},payload:skippedPayload("ROOT_REQUEST_CAPACITY_EXHAUSTED")};
     const evidence=await loadUltraDetailEvidence({repository,run:context.run});
-    const candidates=collectUltraDetailCandidates(evidence,capacity);
+    const overflow = evidence.reduce((total,payload) => total + payload.records.length, 0) > capacity;
+    const known = overflow && typeof repository.listOpportunities === "function" ? await repository.listOpportunities() : [];
+    const candidates=collectUltraDetailCandidates(evidence,capacity,new Set(known.map(item => normalizeUrl(item.source_url))));
     if (!candidates.length) return {complete:true,usage:{},payload:skippedPayload("NO_VERIFIABLE_SALES_CANDIDATES")};
     const shards=buildUltraDetailVerificationShards(candidates);
     const execute=createUltraHostedDiscoveryExecutor({
