@@ -396,3 +396,11 @@ test("a measured missing detail is partial and paid once, without cross-credit o
     } else assert.notEqual(result.coverage[1].error_code,"DETAIL_SOURCE_NOT_CONFIRMED");
   }
 });
+
+test("one qualifying project repeated across queries only credits the first matching query", async()=>{
+  const shards=["test_a","test_b"].map(id=>({id,label:id,allowed_domains:["upwork.com"],focus:"Facial capture"}));
+  const result=await runWideOpportunitySearch({apiKey:"test",profile,nowIso:NOW,shards,searchProfile:"ULTRA_CORE_DISCOVERY",
+    fetchImpl:async()=>Response.json(apiResponse(JSON.stringify({opportunities:[validCandidate()],review_links:[]})))});
+  assert.deepEqual(result.coverage.map(c=>c.qualified_projects),[1,0]);
+  assert.equal(result.opportunities.length,1);
+});

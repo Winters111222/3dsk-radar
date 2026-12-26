@@ -109,3 +109,6 @@
   .cards-mode .detail-head,.cards-mode .detail-body { padding:16px; }
   .cards-mode .detail-head h3 { font-size:20px; }
 }
+.web-lead .research-mark,.web-lead .terms-mark { display:block; margin-bottom:5px; }
+.web-lead .research-mark { color:#31558e; }
+.web-lead .terms-mark { color:#835000; font-weight:650; }

@@ -13,7 +13,12 @@ export const ULTRA_PROCUREMENT_FUNDING_SHARD_IDS = Object.freeze([
 ]);
 
 const byId = new Map(WIDE_MAX_SEARCH_SHARDS.map((shard)=>[shard.id,shard]));
-export const ULTRA_PROCUREMENT_FUNDING_SHARDS = Object.freeze(ULTRA_PROCUREMENT_FUNDING_SHARD_IDS.map((id)=>byId.get(id)));
+export const ULTRA_PROCUREMENT_FUNDING_SHARDS = Object.freeze(ULTRA_PROCUREMENT_FUNDING_SHARD_IDS.map(id=>{
+  const shard=byId.get(id);
+  if (!["heritage_ted","heritage_nen_cz","heritage_uvo_sk"].includes(id)) return shard;
+  return Object.freeze({...shard,focus:shard.focus +
+    ' Include "3D digitalizace sbírkových předmětů", "fotogrammetrické zpracování", "digitalizácia zbierkových predmetov" and "3D dokumentácia krojov". Check the bid deadline and place of performance. Exclude scanner sales, museums hiring staff and 2D archives.'});
+}));
 export const ULTRA_PROCUREMENT_FUNDING_OPENAI_REQUEST_LIMIT = ULTRA_PROCUREMENT_FUNDING_SHARDS.length;
 export const ULTRA_PROCUREMENT_FUNDING_TOOL_CALLS_PER_SHARD = 3;
 export const ULTRA_PROCUREMENT_FUNDING_TOTAL_TOOL_CALL_LIMIT = ULTRA_PROCUREMENT_FUNDING_OPENAI_REQUEST_LIMIT * ULTRA_PROCUREMENT_FUNDING_TOOL_CALLS_PER_SHARD;

@@ -105,19 +105,31 @@ function overflowLinks(payloads, nowIso) {
   return links;
 }
 
-export function collectReviewLinks(payloads, nowIso) {
+export function collectReviewLinks(payloads, nowIso, research = []) {
   const skip = new Set(payloads.flatMap(p => [...(p.records || []), ...(p.rejected_candidates || [])])
     .map(item => reviewRoute(item?.source_url)?.key).filter(Boolean));
   const found = new Map();
+  for (const item of research) {
+    const route=reviewRoute(item.source_url);
+    if (route && !skip.has(route.key) && item.outreach_locked === true) found.set(route.key,item);
+  }
   for (const payload of payloads) {
     for (const item of Array.isArray(payload.review_links) ? payload.review_links : []) {
       const route = reviewRoute(item?.source_url);
       if (!route || route.url !== item.source_url || item.outreach_locked !== true
         || !Object.hasOwn(REVIEW_TOPICS, item.topic) || skip.has(route.key)
         || (item.published_date !== null && !isRecentSourceDate(item.published_date, nowIso))) continue;
+      if (found.get(route.key)?.research_checked) {
+        if (!found.get(route.key).published_date && item.published_date) {
+          found.set(route.key,{...found.get(route.key),published_date:item.published_date});
+        }
+        continue;
+      }
       if (found.has(route.key) && (found.get(route.key).published_date || !item.published_date)) continue;
       found.set(route.key, {source_url:route.url, topic:item.topic, published_date:item.published_date, outreach_locked:true});
     }
   }
-  return [...overflowLinks(payloads, nowIso), ...found.values()].sort((a,b) => (b.published_date || "").localeCompare(a.published_date || "")).slice(0, REVIEW_LINK_LIMIT);
+  return [...overflowLinks(payloads, nowIso), ...found.values()].sort((a,b) =>
+    Number(!!b.research_checked) - Number(!!a.research_checked)
+      || (b.published_date || "").localeCompare(a.published_date || "")).slice(0, REVIEW_LINK_LIMIT);
 }

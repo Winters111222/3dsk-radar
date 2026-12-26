@@ -1,3 +1,4 @@
+import { researchDiscovery } from "./research-batch.mjs";
 import { createUltraHostedDiscoveryExecutor } from "./ultra-hosted-discovery.mjs";
 import {
   ULTRA_CORE_DISCOVERY_SHARDS,
@@ -19,6 +20,7 @@ export function createUltraCoreDiscoveryExecutor(dependencies={}) {
     resultsPerShard:ULTRA_CORE_RESULTS_PER_SHARD,
     toolCallsPerShard:ULTRA_CORE_TOOL_CALLS_PER_SHARD,
     maxConcurrency:ULTRA_CORE_MAX_CONCURRENCY,
+    prepareSearchInput:async()=>({officialDiscovery:researchDiscovery(dependencies.nowIso)}),
     validatePlan:validateUltraCoreDiscoveryPlan
   });
 }

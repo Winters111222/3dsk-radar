@@ -1,3 +1,4 @@
+import { projectPriority } from "../lib/project-priority.mjs";
 import { createHash } from "node:crypto";
 import { bandForScore, validateOpportunity } from "../lib/domain.mjs";
 import { COMMERCIAL_ROLES, ENGAGEMENT_TRACKS, INDIVIDUAL_ELIGIBILITY_VALUES, NOTICE_STATUSES, SCOPE_FITS, STUDIO_ELIGIBILITY_VALUES, evaluateSourceTruth, isRecentSourceDate, normalizeSourceDate } from "../lib/source-truth.mjs";
@@ -492,6 +493,7 @@ export function dedupeOpportunities(items) {
 }
 
 export function normalizeSearchResponse(response, {
+  prioritizeProjects = false,
   nowIso,
   maxResults = 12,
   maxCandidates = 30,
@@ -528,6 +530,11 @@ export function normalizeSearchResponse(response, {
   const dedupedRecords = dedupeOpportunities(acceptedRecords);
   const acceptedSales = acceptedRecords.filter(isSalesOpportunityRecord);
   const dedupedSales = dedupedRecords.filter(isSalesOpportunityRecord);
+  if (prioritizeProjects) {
+    const now = Date.parse(nowIso);
+    const ranks = new Map(dedupedSales.map(item => [item, projectPriority(item, now).rank]));
+    dedupedSales.sort((a,b) => ranks.get(b)-ranks.get(a));
+  }
   const opportunities = dedupedSales.slice(0, Math.max(1, Math.min(100, Number(maxResults) || 12)));
   const competitors = dedupedRecords.filter((item) => item.record_kind === "COMPETITOR");
   const sourcePlatforms = dedupedRecords.filter((item) => item.record_kind === "SOURCE_PLATFORM");

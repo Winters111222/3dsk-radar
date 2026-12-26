@@ -4,7 +4,9 @@ export const REVIEW_TOPICS = Object.freeze({
   SCAN_PROCESSING: "Scan processing",
   WRAP_FACS: "Topology / FACS",
   CHARACTER_ART: "Character art",
-  HERITAGE: "Heritage 3D"
+  HERITAGE: "Heritage 3D",
+  LIKENESS: "Portrait / likeness",
+  PAID_TEST: "Paid test / batch"
 });
 
 export const REVIEW_LINK_LIMIT = 40;
@@ -47,7 +49,9 @@ export function visibleReviewLinks(run, saved = [], rejected = []) {
     const route = reviewRoute(item?.source_url);
     if (!route || route.url !== item.source_url || item.outreach_locked !== true || hidden.has(route.key) || !Object.hasOwn(REVIEW_TOPICS, item.topic)) continue;
     hidden.add(route.key);
-    result.push({ ...route, topic:REVIEW_TOPICS[item.topic], outsideLimit:item.outside_detail_limit === true, date:typeof item.published_date === "string" ? item.published_date : null });
+    result.push({ ...route, topic:REVIEW_TOPICS[item.topic], outsideLimit:item.outside_detail_limit === true,
+      researched:typeof item.research_checked==="string" ? item.research_checked : null,
+      checkTerms:item.check_terms === true, date:typeof item.published_date === "string" ? item.published_date : null });
     if (result.length === REVIEW_LINK_LIMIT) break;
   }
   return result;

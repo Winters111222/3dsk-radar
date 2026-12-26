@@ -202,6 +202,9 @@ export async function runWideOpportunitySearch({
       discoveryHints,
       signalOnlyDomains:shard.signal_only_domains || []
     });
+    if (discoveryHints.some(hint=>hint.discovery_source_id==="public_research")) {
+      requestBody.instructions += "\nCheck the supplied public project pointers first, then search for new demand. A pointer is never proof. Omit closed projects, filled posts and hired roles unless the buyer explicitly seeks additional suppliers. If the heading and brief disagree over money, use UNKNOWN and flag the conflicting terms.";
+    }
     if (shard.review_only && searchProfile !== "ULTRA_ADAPTIVE_FOLLOWUP") throw new Error("INVALID_REVIEW_PROFILE");
     if (reviewEnabled) configureReviewRequest(requestBody, shard, nowIso);
     let raw = null;
@@ -290,6 +293,7 @@ export async function runWideOpportunitySearch({
     nowIso,
     maxResults,
     maxCandidates:Math.min(150, shards.length * maxResultsPerShard),
+    prioritizeProjects:searchProfile.startsWith("ULTRA_"),
     indexDiscovery:true,
     additionalVerifiedSourceUrls:[...firecrawlVerifiedUrls]
   });
@@ -305,6 +309,15 @@ export async function runWideOpportunitySearch({
   const aggregateUsage = settled.reduce((usage, item) => addUsage(usage, item.raw?.usage), null);
   const aggregateWebSearchCalls = settled.reduce((sum, item) => sum + Number(item.web_calls || 0), 0);
   const allowedDomains = [...new Set(shards.flatMap((item) => item.allowed_domains))];
+  // Count each surviving sales URL once per phase, credited to the first matching query.
+  const unclaimed = new Set(normalized.opportunities.map(record => record.source_url));
+  function creditedProjects(item) {
+    let count = 0;
+    for (const candidate of item.parsed.opportunities) {
+      if (unclaimed.delete(normalizeUrl(candidate.source_url))) count++;
+    }
+    return count;
+  }
   const coverage = settled.map((item) => item.ok ? {
     shard_id:item.shard.id,
     shard_label:item.shard.label,
@@ -313,6 +326,7 @@ export async function runWideOpportunitySearch({
     consulted_urls:item.consulted_urls,
     ...(includeVerificationEvidence ? { verified_source_urls:item.verified_source_urls } : {}),
     candidates_seen:item.parsed.opportunities.length,
+    ...(searchProfile.startsWith("ULTRA_") ? {qualified_projects:creditedProjects(item)} : {}),
     ...(reviewEnabled ? {review_only:Boolean(item.shard.review_only), review_links:item.review_links.length, hints_supplied:item.hints_supplied} : {}),
     web_search_calls:item.web_calls,
     firecrawl_verified_urls:item.firecrawl_verified_urls,

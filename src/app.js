@@ -13,7 +13,7 @@ import { rejectionExplanation } from "./lib/rejection-reasons.mjs";
 const acceptanceWorkspace = new URLSearchParams(location.search).get("workspace") === "acceptance";
 const STATUS_STORAGE_KEY = "3dsk-radar-fixture-status-v2";
 const ACCESS_SESSION_KEY = "3dsk-radar-access-v2";
-const state = { opportunities:[], rejectedCandidates:[], searchHistory:[], companies:new Map(), selectedId:null, selectedCompanyKey:null, companySort:"RECENT", view:"ACTIONABLE", status:"ALL", minFit:0, datasetMode:"DISCONNECTED", lastRun:null, categories:[], sortKey:"win_score", sortDirection:"desc", sourceRun:null, sourceCandidates:[], sourceRunBusy:false, sourceRunStop:false, sourceRunMessage:null, collectionEnabled:false, ultraRun:null, ultraNextOperation:null, ultraBusy:false, ultraStop:false, ultraMessage:null, ultraEnabled:false, ultraPaidEnabled:false, replyEnabled:false };
+const state = { opportunities:[], rejectedCandidates:[], searchHistory:[], companies:new Map(), selectedId:null, selectedCompanyKey:null, companySort:"RECENT", view:"ACTIONABLE", status:"ALL", minFit:0, datasetMode:"DISCONNECTED", lastRun:null, categories:[], period:"ALL", sortKey:"relevance", sortDirection:"desc", sourceRun:null, sourceCandidates:[], sourceRunBusy:false, sourceRunStop:false, sourceRunMessage:null, collectionEnabled:false, ultraRun:null, ultraNextOperation:null, ultraBusy:false, ultraStop:false, ultraMessage:null, ultraEnabled:false, ultraPaidEnabled:false, replyEnabled:false };
 const ULTRA_PAID_CONFIRMATION="RUN_ULTRA_MAX_15_USD_NO_RETRY";
 const els = {
   body:document.querySelector("#opportunity-body"), detail:document.querySelector("#detail-panel"), summary:document.querySelector("#summary-grid"), count:document.querySelector("#result-count"),
@@ -60,7 +60,10 @@ function renderWebLeads(links) {
     state.datasetMode==="DISCONNECTED" ? "Connect to load your latest search." : "No additional links in the last search.";
   document.querySelector("#web-lead-list").innerHTML = items.length ? items.map(item =>
     `<article class="web-lead"><div><span class="lead-source">${escapeHtml(item.source)} · ${escapeHtml(item.topic)}</span>
-      <h4>${escapeHtml(item.title)}</h4><small>${item.outsideLimit?"Outside the detail limit · ":""}${item.date?"Unverified date · "+escapeHtml(formatDate(item.date)):"Publication date unknown"}</small></div>
+      <h4>${escapeHtml(item.title)}</h4>
+      ${item.researched?`<small class="research-mark">Web research · ${escapeHtml(formatDate(item.researched))}</small>`:""}
+      ${item.checkTerms?'<small class="terms-mark">Budget differs between the heading and brief. Confirm the price.</small>':""}
+      <small>${item.outsideLimit?"Outside the detail limit · ":""}${item.date?"Unverified date · "+escapeHtml(formatDate(item.date)):"Publication date unknown"}</small></div>
       <a class="action-button" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Check source ↗</a></article>`
   ).join("") : `<p class="web-lead-empty">${empty}</p>`;
 }
@@ -76,7 +79,8 @@ function renderReviewOverview(){
   const panel=document.querySelector("#freshness-filters");
   panel.hidden=["WEB_LEADS","COMPANY_DIRECTORY","SEARCH_HISTORY","REJECTED","COMPETITORS"].includes(state.view);
   const sales=state.opportunities.filter(isSalesOpportunityRecord);
-  const links=visibleReviewLinks(state.lastRun,state.opportunities,state.rejectedCandidates);
+  const links=visibleReviewLinks({review_links:[...(state.researchLinks||[]),...(state.lastRun?.review_links||[])]},
+    state.opportunities,state.rejectedCandidates);
   document.querySelector("#web-lead-count").textContent=String(links.length);
   const reviewMode=state.view==="WEB_LEADS";
   const reviewPanel=document.querySelector("#web-leads");
@@ -223,7 +227,10 @@ function renderArchiveView(){
   const directory=state.view==="COMPANY_DIRECTORY",history=state.view==="SEARCH_HISTORY",leads=state.view==="WEB_LEADS";
   const archive=directory||history||leads;
   const toggle=document.querySelector("#filter-toggle");
-  const count=[state.freshness && state.freshness!=="ALL" && state.view!=="REJECTED" && state.view!=="COMPETITORS",
+  const period=document.querySelector("#project-period");
+  period.closest("label").hidden=archive||["REJECTED","COMPETITORS"].includes(state.view);
+  period.value=state.period;
+  const count=[!period.closest("label").hidden && state.period!=="ALL",state.freshness && state.freshness!=="ALL" && state.view!=="REJECTED" && state.view!=="COMPETITORS",
     state.categories.length, state.status!=="ALL" && state.view!=="REJECTED", state.minFit>0 && state.view!=="REJECTED"].filter(Boolean).length;
   toggle.hidden=archive;
   toggle.textContent="Filters & sort"+(count?" ("+count+")":"");
@@ -325,7 +332,7 @@ function renderSearchFootprint(){
   const report=searchFootprint(state.lastRun), output=document.querySelector("#search-footprint-content"), metric=value=>value===null?"not recorded":String(value);
   const domains=new Map(); for(const item of report.links){if(!domains.has(item.domain))domains.set(item.domain,[]);domains.get(item.domain).push(item);}
   output.innerHTML=`${followup}<p class="microcopy">${report.completedAt?`Last saved search: ${escapeHtml(formatTimestamp(report.completedAt))}.`:"No saved search history loaded."} Hosted-index consultation does not mean Radar directly crawled a website. Counts can include repeated URL consultations across phases.</p>
-  <details open><summary>1. Search topics (${report.topics.length})</summary>${report.topics.length?`<ul>${report.topics.map(item=>`<li><strong>${escapeHtml(item.label)}</strong><span>${escapeHtml(item.status)} · ${metric(item.calls)} web calls · ${metric(item.consulted)} URL consultations${item.hints ? " · "+item.hints+" hints supplied" : ""}${item.reviewLinks ? " · "+item.reviewLinks+" review links before deduplication" : ""}${item.error?` · ${escapeHtml(item.error)}`:""}</span></li>`).join("")}</ul>`:'<p class="microcopy">Search topics were not recorded for this run.</p>'}</details>
+  <details open><summary>1. Search topics (${report.topics.length})</summary>${report.topics.length?`<ul>${report.topics.map(item=>`<li><strong>${escapeHtml(item.label)}</strong><span>${escapeHtml(item.status)} · ${metric(item.calls)} web calls · ${metric(item.consulted)} URL consultations${item.qualified!==null?" · "+item.qualified+" qualifying projects in this phase":""}${item.hints ? " · "+item.hints+" hints supplied" : ""}${item.reviewLinks ? " · "+item.reviewLinks+" review links before deduplication" : ""}${item.error?` · ${escapeHtml(item.error)}`:""}</span></li>`).join("")}</ul>`:'<p class="microcopy">Search topics were not recorded for this run.</p>'}</details>
   <details><summary>2. Websites with recorded activity (${report.sources.length})</summary>${report.sources.length?`<ul>${report.sources.map(item=>`<li><strong>${escapeHtml(item.label)}</strong><span>${metric(item.consulted)} URL consultations · ${metric(item.candidates)} candidates · ${metric(item.rejected)} rejected · ${metric(item.returned)} returned at discovery stage (not necessarily final sales)</span></li>`).join("")}</ul>`:'<p class="microcopy">No per-website activity was recorded.</p>'}</details>
   <details><summary>3. Retained candidate URLs (${report.links.length})</summary><p class="microcopy">Only URLs retained in this run’s candidate ledger. This is not a complete browsing history; an included URL is not proof of an active or verified opportunity.</p>${[...domains].map(([domain,items])=>`<details class="footprint-domain"><summary>${escapeHtml(domain)} (${items.length})</summary><ul>${items.map(item=>`<li><a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a><span>Detail result: ${escapeHtml(item.status)}</span></li>`).join("")}</ul></details>`).join("")||'<p class="microcopy">No candidate-level URLs were retained in this run.</p>'}</details>`;
 }
@@ -468,6 +475,11 @@ function applyTeamSnapshot(payload){
   state.opportunities=payload.records||payload.opportunities;state.rejectedCandidates=rejectedCandidatesFromSnapshot(payload);state.searchHistory=Array.isArray(payload.search_history)?payload.search_history:payload.last_search?[payload.last_search]:[];state.selectedId=(state.view==="REJECTED"?state.rejectedCandidates:state.opportunities)[0]?.id||null;state.companies=new Map();
   for(const c of payload.companies||[])applyCompanyState(c);
   state.datasetMode="TEAM";state.lastRun=payload.last_search||null;
+  state.researchLinks=Array.isArray(payload.research_links)?payload.research_links:[];
+  if(new URLSearchParams(location.search).get("view")==="leads" && !state.initialViewLoaded) {
+    state.initialViewLoaded=true;
+    state.view="WEB_LEADS";
+  }
   els.datasetPill.textContent=`${acceptanceWorkspace?"ISOLATED TEST WORKSPACE":"Team"} · ${state.opportunities.length} saved records`;
   document.querySelector("#last-search").textContent=state.lastRun?`Last search: ${formatTimestamp(state.lastRun.completed_at)}${state.lastRun.mode==="ZERO_COST_ACCEPTANCE"?" · test data · $0":""}`:"No saved search yet";
   window.dispatchEvent(new CustomEvent("radar:search-history",{detail:state.lastRun}));
@@ -483,7 +495,7 @@ async function loadTeamState(){
 els.body.addEventListener("click",(event)=>{const star=event.target.closest("[data-bookmark-company]");if(star){event.stopPropagation();toggleBookmark(star.dataset.bookmarkCompany);return;}const note=event.target.closest("[data-open-note]");if(note){event.stopPropagation();selectOpportunity(note.dataset.openNote);requestAnimationFrame(()=>els.detail.querySelector("[data-contact-channel]")?.focus());return;}if(event.target.closest("select,a,button,input"))return;const row=event.target.closest("tr[data-id]");if(row)selectOpportunity(row.dataset.id);});
 els.body.addEventListener("change",(event)=>{if(event.target.matches(".status-select"))setStatus(event.target.dataset.statusId,event.target.value);if(event.target.matches(".rejected-status-select"))setRejectedDecision(event.target.dataset.rejectedStatusId,event.target.value);if(event.target.matches(".select-radio"))selectOpportunity(event.target.closest("tr").dataset.id);});
 els.detail.addEventListener("click",(event)=>{const star=event.target.closest("[data-bookmark-company]");if(star){toggleBookmark(star.dataset.bookmarkCompany);return;}const item=selectedRecord(),sales=item&&state.view!=="REJECTED"&&isSalesOpportunityRecord(item);if(event.target.dataset.rejectedDecision&&state.view==="REJECTED")setRejectedDecision(item.id,event.target.dataset.rejectedDecision);if(event.target.dataset.copy==="email"&&sales&&item.contact_email)copyText(item.contact_email,"Email");if(event.target.dataset.copySubject&&sales&&item.reply_subject)copyText(item.reply_subject,"Subject");if(event.target.dataset.copyResponse&&sales&&item.reply_body)copyText(item.reply_body,"Response");if(event.target.hasAttribute("data-save-review")&&sales)saveHumanReview();if(event.target.dataset.verifySource&&sales)verifySource();if(event.target.dataset.saveContactNote&&sales)saveContactNote(false);if(event.target.dataset.saveContacted&&sales)saveContactNote(true);if(event.target.dataset.generateResponse)generateResponse();});
-function openCompanyOpportunities(company,id=null){savedSearch.value=company;state.query=company;state.view="ALL";state.freshness="ALL";state.status="ALL";state.minFit=0;state.categories=[];els.statusFilter.value="ALL";els.fitFilter.value="0";categoryOptions.querySelectorAll("input").forEach(input=>input.checked=false);document.querySelector("#category-count").textContent="All categories";state.selectedId=id||null;renderTable();document.querySelector(".results-layout").scrollIntoView({behavior:"smooth",block:"start"});}
+function openCompanyOpportunities(company,id=null){savedSearch.value=company;state.query=company;state.view="ALL";state.freshness="ALL";state.period="ALL";state.status="ALL";state.minFit=0;state.categories=[];els.statusFilter.value="ALL";els.fitFilter.value="0";categoryOptions.querySelectorAll("input").forEach(input=>input.checked=false);document.querySelector("#category-count").textContent="All categories";state.selectedId=id||null;renderTable();document.querySelector(".results-layout").scrollIntoView({behavior:"smooth",block:"start"});}
 els.companyDirectory.addEventListener("click",(event)=>{const select=event.target.closest("[data-select-company]");if(select){state.selectedCompanyKey=select.dataset.selectCompany;renderCompanyDirectory();return;}const opportunity=event.target.closest("[data-open-opportunity]");if(opportunity){const item=state.opportunities.find((entry)=>entry.id===opportunity.dataset.openOpportunity);if(item)openCompanyOpportunities(item.company,item.id);return;}const company=event.target.closest("[data-open-company]");if(company)openCompanyOpportunities(company.dataset.openCompany);});
 els.companyDirectorySort.addEventListener("change",()=>{state.companySort=els.companyDirectorySort.value;renderCompanyDirectory();});
 document.querySelectorAll("[data-view]").forEach((button)=>button.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach((x)=>x.classList.remove("is-active"));button.classList.add("is-active");if(button.dataset.section && state.view!==button.dataset.view){savedSearch.value="";state.query="";}
@@ -502,7 +514,9 @@ function renderSort(){
   els.fitFilter.disabled=state.view==="REJECTED"||archiveView;
   const opportunityViews=new Set(["ACTIONABLE","ALL","B2B_STUDIO","INDIVIDUAL_FREELANCE","BOOKMARKED","OPEN_OPPORTUNITY","POTENTIAL_LEAD","EMPLOYMENT_SIGNAL","COMPETITORS"]);
   document.querySelectorAll("[data-view]").forEach(button=>{const active=button.dataset.section==="opportunities"?opportunityViews.has(state.view):button.dataset.view===state.view;button.setAttribute("aria-pressed",String(active));button.classList.toggle("is-active",active);});
-  sortSelect.value=state.sortKey;
+  const allowRelevance=!["REJECTED","COMPETITORS"].includes(state.view);
+  sortSelect.querySelector('[value="relevance"]').disabled=!allowRelevance;
+  sortSelect.value=(!allowRelevance && state.sortKey==="relevance")?"win_score":state.sortKey;
   sortDirection.textContent=state.sortDirection==="desc"?"↓ Descending":"↑ Ascending";
   document.querySelectorAll("[data-sort]").forEach(button=>{
     const active=button.dataset.sort===state.sortKey;
@@ -515,7 +529,10 @@ document.querySelectorAll("[data-sort]").forEach(button=>button.addEventListener
   state.sortDirection=state.sortKey===key?(state.sortDirection==="asc"?"desc":"asc"):["fit_score","win_score","published_date","company_last_contacted_at","company_bookmarked"].includes(key)?"desc":"asc";
   state.sortKey=key;renderTable();
 }));
-sortSelect.addEventListener("change",()=>{state.sortKey=sortSelect.value;renderTable();});
+document.querySelector("#project-period").addEventListener("change",event=>{
+  state.period=event.target.value; state.selectedId=null; renderTable();
+});
+sortSelect.addEventListener("change",()=>{state.sortKey=sortSelect.value;if(state.sortKey==="relevance")state.sortDirection="desc";renderTable();});
 sortDirection.addEventListener("click",()=>{state.sortDirection=state.sortDirection==="asc"?"desc":"asc";renderTable();});
 function updateCategories(){
   state.categories=[...categoryOptions.querySelectorAll("input:checked")].map(input=>input.value);
@@ -548,7 +565,7 @@ for(const mode of ["list","table"])document.querySelector(`#${mode}-layout`).add
 document.querySelector("#reset-filters").addEventListener("click",()=>{
   state.freshness="ALL";
   if(!["REJECTED","SEARCH_HISTORY","COMPANY_DIRECTORY","WEB_LEADS"].includes(state.view))state.view="ACTIONABLE";
-  state.sortKey="win_score";state.sortDirection="desc";
+  state.period="ALL";state.sortKey="relevance";state.sortDirection="desc";
   savedSearch.value="";state.query="";state.status="ALL";state.minFit=0;els.statusFilter.value="ALL";els.fitFilter.value="0";
   categoryOptions.querySelectorAll("input").forEach(input=>input.checked=false);updateCategories();
 });
@@ -556,13 +573,13 @@ document.querySelector("#reset-filters").addEventListener("click",()=>{
 async function loadDemo(){
   const response=await fetch("/fixtures/opportunities.json");
   if(!response.ok)throw new Error("Demo could not be loaded.");
-  state.opportunities=hydrateFixtureStatuses(await response.json());state.rejectedCandidates=[];state.searchHistory=[];state.companies=new Map();state.datasetMode="FIXTURE";state.lastRun=null;
+  state.opportunities=hydrateFixtureStatuses(await response.json());state.rejectedCandidates=[];state.searchHistory=[];state.companies=new Map();state.datasetMode="FIXTURE";state.lastRun=null;state.researchLinks=[];
   state.selectedId=state.opportunities[0]?.id||null;els.datasetPill.textContent="DEMO · not saved to team";
   document.querySelector("#last-search").textContent="Demo data · no paid search";
   window.dispatchEvent(new CustomEvent("radar:search-history",{detail:null}));renderAll();
 }
 document.querySelector("#demo-button").addEventListener("click",()=>loadDemo().catch(e=>showToast(e.message)));
-document.querySelector("#signout-button").addEventListener("click",()=>{sessionStorage.removeItem(ACCESS_SESSION_KEY);els.accessCode.value="";state.opportunities=[];state.rejectedCandidates=[];state.searchHistory=[];state.companies=new Map();state.datasetMode="DISCONNECTED";state.lastRun=null;state.view="ACTIONABLE";state.selectedId=null;state.selectedCompanyKey=null;savedSearch.value="";state.query="";state.sourceRun=null;state.sourceCandidates=[];state.sourceRunStop=true;state.sourceRunMessage=null;state.ultraRun=null;state.ultraNextOperation=null;state.ultraStop=true;state.ultraMessage=null;els.datasetPill.textContent="Team access required";document.querySelector("#last-search").textContent="Connect to view saved search history";window.dispatchEvent(new CustomEvent("radar:search-history",{detail:null}));renderAll();});
+document.querySelector("#signout-button").addEventListener("click",()=>{sessionStorage.removeItem(ACCESS_SESSION_KEY);els.accessCode.value="";state.opportunities=[];state.rejectedCandidates=[];state.searchHistory=[];state.companies=new Map();state.datasetMode="DISCONNECTED";state.researchLinks=[];state.period="ALL";state.lastRun=null;state.view="ACTIONABLE";state.selectedId=null;state.selectedCompanyKey=null;savedSearch.value="";state.query="";state.sourceRun=null;state.sourceCandidates=[];state.sourceRunStop=true;state.sourceRunMessage=null;state.ultraRun=null;state.ultraNextOperation=null;state.ultraStop=true;state.ultraMessage=null;els.datasetPill.textContent="Team access required";document.querySelector("#last-search").textContent="Connect to view saved search history";window.dispatchEvent(new CustomEvent("radar:search-history",{detail:null}));renderAll();});
 document.querySelector("#seed-test-button").addEventListener("click",async()=>{try{applyTeamSnapshot(await api("/api/prelive-workspace",{method:"POST",body:"{}"}));showToast("Isolated shared test data loaded · $0");}catch(e){showToast(e.message);}});
 document.querySelector("#check-locks-button").addEventListener("click",async()=>{
   const output=document.querySelector("#system-check-result");

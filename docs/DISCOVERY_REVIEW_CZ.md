@@ -44,3 +44,11 @@ Na stejných demo datech v Chromiu při šířce 390 px začínala karta na sou�
 - **Další index pro otevřený web** nejprve porovnat na stejných dotazech. Rozšíření má smysl pouze tehdy, když přinese unikátní zadavatele po odečtení duplicit a nákladů na kontrolu. Nový placený poskytovatel ani nový přístup k účtům nejsou součástí tohoto návrhu.
 
 Lokální kontrola používá syntetická data a simulované odpovědi. Ověřuje chování aplikace, nezaručuje dostupnost konkrétního inzerátu, návratnost ani růst počtu reálných zakázek.
+
+## Rozšíření relevance a aktuální průzkum
+
+Výchozí řazení **Best match for 3D.sk** dává přednost shodě výroby a čerstvým otevřeným poptávkám. Výsledek počítá z 46 % FIT a 14 % WIN, dále přičítá 14 bodů za klíčovou produkční činnost, 12 za otevřený projekt, 18 za posledních sedm dní či nedávné ruční potvrzení (nebo 8 za posledních třicet dní) a 3 za zveřejněný rozpočet. Jde jen o pořadí. Původní hodnocení, způsobilost a ruční rozhodnutí zůstávají beze změny. Filtrovat lze objevení během posledních 24 hodin nebo den zveřejnění během posledních 7 a 30 kalendářních dnů UTC. Ze samotného dne zveřejnění nelze odvodit přesnou hodinu.
+
+Následné hledání zohledňuje unikátní případy přijaté po normalizaci v dané fázi. Stejná URL ve dvou dotazech se připíše jen prvnímu. Přednostní místa tak nezíská zdroj pouze tím, že vrací velké množství nevyhovujících inzerátů.
+
+Nezávislá rešerše čerpá z veřejného souboru `src/server/public-research-batch.mjs`. Sem patří pouze veřejné odkazy bez sledovacích parametrů a identifikace kontaktů. Vstup je objekt s hodnotou `checked` ve formátu YYYY-MM-DD a seznamem `links`. Jedna položka obsahuje veřejnou URL, téma, datum zveřejnění nebo null a volitelně příznak TERMS pro rozpornou cenu. Vstup je omezený na 16 položek a platí sedm kalendářních dnů. Uložený výsledek posledního běhu zůstává historickým záznamem. Žádné kontakty ani obsah inzerátu se touto cestou nepřebírají. Odkazy vždy zůstávají k ruční kontrole. Vybrané povolené zdroje mohou posloužit jako vodítko k nezávislému ověření, nejvýše dvě URL na jeden dotaz. Výzkum se nepočítá jako přímý přístup k webu a nezvyšuje počet placených volání. Odkaz `/?view=leads` otevře po přihlášení přehled tipů.

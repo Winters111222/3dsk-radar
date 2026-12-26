@@ -86,7 +86,7 @@ export function buildUltraAdaptiveFollowupPlan({phasePayloads,maxShards=ULTRA_AD
       if (!source||seenIds.has(source.id)) return;
       seenIds.add(source.id);
       const reason=gapReason(coverage);
-      observations.push({source,phaseIndex,coverageIndex,reason,previousCandidatesSeen:Math.max(0,Number(coverage?.candidates_seen)||0)});
+      observations.push({source,phaseIndex,coverageIndex,reason,qualified:coverage.qualified_projects ?? coverage.candidates_seen ?? 0,previousCandidatesSeen:Math.max(0,Number(coverage?.candidates_seen)||0)});
     });
   });
   if (!observations.length) throw new Error("ULTRA_ADAPTIVE_EVIDENCE_REQUIRED");
@@ -96,8 +96,8 @@ export function buildUltraAdaptiveFollowupPlan({phasePayloads,maxShards=ULTRA_AD
   const count=capacity-pilots.length;
   // Keep the first coverage gaps, but reserve up to a fifth of regular
   // follow-ups for places that actually yielded structured candidates.
-  const productive = observations.filter(item=>item.previousCandidatesSeen>0 && item.reason.rank>0)
-    .sort((a,b)=>b.previousCandidatesSeen-a.previousCandidatesSeen)
+  const productive = observations.filter(item=>item.qualified>0 && item.reason.rank>0)
+    .sort((a,b)=>b.qualified-a.qualified || a.previousCandidatesSeen-b.previousCandidatesSeen)
     .slice(0,Math.floor(count/5));
   const chosen = new Set(productive);
   const selected = [...observations.filter(item=>!chosen.has(item)).slice(0,count-productive.length), ...productive];

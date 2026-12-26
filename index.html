@@ -218,6 +218,7 @@
           <button type="button" data-freshness="HISTORY" aria-pressed="false">History / signals <strong>0</strong></button>
           <p>Recent = published within 30 days or manually checked within 14 days. Not a guarantee of availability. Counts cover all saved opportunities.</p>
         </div>
+          <label><span>Time window</span><select id="project-period"><option value="ALL">All dates</option><option value="FOUND_24H">First found · 24 hours</option><option value="PUBLISHED_7D">Published · 7 days</option><option value="PUBLISHED_30D">Published · 30 days</option></select></label>
           <label><span>Status</span><select id="status-filter"><option value="ALL">All</option><option value="NEW">New</option><option value="INTERESTING">Interesting</option><option value="CONTACTED">Contacted</option><option value="IGNORE">Ignore</option></select></label>
           <label><span>Minimum fit</span><select id="fit-filter"><option value="0">Any</option><option value="60">60+</option><option value="80">80+</option><option value="90">90+</option></select></label>
 
@@ -229,12 +230,12 @@
         </details>
         <div class="sort-controls"><label for="sort-select">Sort by</label><select id="sort-select"></select><button id="sort-direction" class="action-button" type="button">↓ Descending</button></div>
         <div class="view-controls" role="group" aria-label="Result layout"><button id="list-layout" class="action-button" type="button" aria-pressed="true">Focus view</button><button id="table-layout" class="action-button" type="button" aria-pressed="false">Full table</button></div>
-        <p class="microcopy">Budget sorting groups published amounts, estimates and unknowns. Hourly rates and project totals use different units.</p>
+        <p class="microcopy">Best match prioritizes production fit, open projects and recency. The 24-hour filter uses first discovery. Budget sorting groups published amounts, estimates and unknowns. Hourly rates and project totals use different units.</p>
       </section>
       <section id="web-leads" class="panel" aria-labelledby="web-leads-heading" hidden>
         <div class="section-heading">
           <div><h3 id="web-leads-heading">Web leads to check</h3>
-          <p>These links come from the last search. Titles come from URLs. Check the brief, date, pay and eligibility on the original page. Sales actions are locked.</p></div>
+          <p>From the last Radar search and recent independent web research. Titles come from URLs. Confirm the brief, date, pay and eligibility on the original page. Sales actions are locked.</p></div>
           <span id="web-leads-shown" class="result-count" aria-live="polite"></span>
         </div>
         <div id="web-lead-list"></div>

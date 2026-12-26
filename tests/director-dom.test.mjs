@@ -50,6 +50,14 @@ test('director interactions render real app code with isolated, read-only API mo
   const input=document.querySelector('#opportunity-search');
   click('#filter-toggle');
   assert.equal(document.querySelector('#result-filters').hidden,false);
+  assert.equal(document.querySelector('#sort-select').value,'relevance');
+  const period=document.querySelector('#project-period');
+  period.querySelectorAll('option').forEach(option=>option.toggleAttribute('selected',option.value==='FOUND_24H'));
+  assert.equal(period.value,'FOUND_24H');
+  period.dispatchEvent(new window.Event('change'));
+  assert.equal(totalRows(),0);
+  click('#reset-filters');
+  assert.equal(totalRows(),originalCount);
   click('#filter-toggle');
   assert.equal(document.querySelector('#result-filters').hidden,true);
   click('[data-view="WEB_LEADS"]');

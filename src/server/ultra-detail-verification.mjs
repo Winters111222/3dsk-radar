@@ -124,7 +124,7 @@ export function createUltraDetailVerificationExecutor({repository,...dependencie
     const evidence=await loadUltraDetailEvidence({repository,run:context.run});
     const overflow = evidence.reduce((total,payload) => total + payload.records.length, 0) > capacity;
     const known = overflow && typeof repository.listOpportunities === "function" ? await repository.listOpportunities() : [];
-    const candidates=collectUltraDetailCandidates(evidence,capacity,new Set(known.map(item => normalizeUrl(item.source_url))));
+    const candidates=collectUltraDetailCandidates(evidence,capacity,new Set(known.map(item => normalizeUrl(item.source_url))),Date.parse(dependencies.nowIso));
     if (!candidates.length) return {complete:true,usage:{},payload:skippedPayload("NO_VERIFIABLE_SALES_CANDIDATES")};
     const shards=buildUltraDetailVerificationShards(candidates);
     const execute=createUltraHostedDiscoveryExecutor({
