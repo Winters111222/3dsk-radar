@@ -4,6 +4,8 @@ Malý interní webový nástroj pro 3D.sk, který na požádání vyhledá aktu�
 
 [Jak funguje širší hledání, Web leads a měření výsledků](docs/DISCOVERY_REVIEW_CZ.md)
 
+[Ruční rešerše D1–D10 na vyžádání a aktualizace týmové záložky Research](docs/RESEARCH_CZ.md) — v chatu stačí zadat „Spusť D1–D10 a aktualizuj Radar“.
+
 ## Cíl MVP
 
 Jedna jednoduchá webová stránka dostupná přes link:
