@@ -79,7 +79,7 @@ test("team-only UI, escaped evidence, pending lock and sign-out cleanup",async()
   const root=document.querySelector("section");
   const ui=createResearch({root,api:()=>run("LIST"),company:()=>({}),hasSaved:()=>false,esc:x=>String(x).replaceAll("<","&lt;")});
   ui.show(true,false,"");assert.match(root.textContent,/Connect/);
-  ui.show(true,true,"");await new Promise(r=>setImmediate(r));
+  ui.show(true,true,undefined);await new Promise(r=>setImmediate(r));
   assert.equal(root.querySelector("img"),null);assert.match(root.textContent,/Example Games/);
   assert.ok(root.querySelector('[data-r-action="draft"]').hasAttribute("disabled"));
   ui.show(false,false,"");assert.equal(root.textContent,"");
