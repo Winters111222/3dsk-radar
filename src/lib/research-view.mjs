@@ -32,7 +32,7 @@ export function makeDraft(row,now) {
 }
 export function filterRecords(data,company,query,lane,grade,mode,now=new Date()) {
   const clean=s=>s.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
-  const term=clean(query.trim()),today=now.toISOString().slice(0,10);
+  const term=clean((query ?? "").trim()),today=now.toISOString().slice(0,10);
   return data.filter(r=>{
     if ((lane && r.lane!==lane) || (grade && grade!==r.grade)) return false;
     const c=company(r);
