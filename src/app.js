@@ -1,3 +1,4 @@
+import { createResearch } from "./research.js";
 import { visibleReviewLinks } from "./lib/review-links.mjs";
 import { CATEGORIES, SORTS, matchesSavedSearch, visibleRejectedResults, visibleResults } from "./lib/result-view.mjs";
 import { searchFootprint } from "./lib/search-footprint.mjs";
@@ -38,7 +39,7 @@ function authHeaders(){ return {...(acceptanceWorkspace?{"x-radar-workspace":"ac
 async function api(path,options={}){ const response=await fetch(path,{...options,headers:{...authHeaders(),...(options.headers||{})}}); const payload=await response.json().catch(()=>({})); if(!response.ok||!payload.ok){const error=new Error(payload?.error?.message||`${path} failed (${response.status})`);error.code=payload?.error?.code||"API_FAILED";error.status=response.status;error.retryAfterSeconds=payload?.error?.retry_after_seconds||null;throw error;} return payload; }
 
 function filtered(){ return state.view==="REJECTED"?visibleRejectedResults(state.rejectedCandidates,state):visibleResults(state.opportunities,state); }
-function selectedRecord(){if(state.view==="WEB_LEADS")return null;return state.view==="REJECTED"?state.rejectedCandidates.find((item)=>item.id===state.selectedId):state.opportunities.find((item)=>item.id===state.selectedId);}
+function selectedRecord(){if(state.view==="WEB_LEADS" || state.view==="RESEARCH")return null;return state.view==="REJECTED"?state.rejectedCandidates.find((item)=>item.id===state.selectedId):state.opportunities.find((item)=>item.id===state.selectedId);}
 function formatDate(value){ if(!value)return"Date unknown"; const date=new Date(`${value}T00:00:00Z`); return Number.isNaN(date.getTime())?"Date unknown":new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric"}).format(date); }
 function formatTimestamp(value){ if(!value)return"Never"; const date=new Date(value); return Number.isNaN(date.getTime())?"Unknown":new Intl.DateTimeFormat("en",{month:"short",day:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"}).format(date); }
 function daysSince(value){ if(!value)return null; const ts=new Date(value).getTime(); return Number.isFinite(ts)?Math.max(0,Math.floor((Date.now()-ts)/86400000)):null; }
@@ -77,7 +78,7 @@ function renderReviewOverview(){
   if(state.datasetMode!=="TEAM" && account.previousElementSibling===searchPanel) searchPanel.before(account);
   document.querySelector("#signout-button").hidden=connectFirst;
   const panel=document.querySelector("#freshness-filters");
-  panel.hidden=["WEB_LEADS","COMPANY_DIRECTORY","SEARCH_HISTORY","REJECTED","COMPETITORS"].includes(state.view);
+  panel.hidden=["RESEARCH","WEB_LEADS","COMPANY_DIRECTORY","SEARCH_HISTORY","REJECTED","COMPETITORS"].includes(state.view);
   const sales=state.opportunities.filter(isSalesOpportunityRecord);
   const links=visibleReviewLinks({review_links:[...(state.researchLinks||[]),...(state.lastRun?.review_links||[])]},
     state.opportunities,state.rejectedCandidates);
@@ -225,7 +226,9 @@ return `<article class="archive-card search-run-card"><div class="archive-card-h
 function renderArchiveView(){
   renderReviewOverview();
   const directory=state.view==="COMPANY_DIRECTORY",history=state.view==="SEARCH_HISTORY",leads=state.view==="WEB_LEADS";
-  const archive=directory||history||leads;
+  const research=state.view==="RESEARCH";
+  researchHub.show(research,state.datasetMode==="TEAM",state.query);
+  const archive=directory||history||leads||research;
   const toggle=document.querySelector("#filter-toggle");
   const period=document.querySelector("#project-period");
   period.closest("label").hidden=archive||["REJECTED","COMPETITORS"].includes(state.view);
@@ -238,8 +241,8 @@ function renderArchiveView(){
   els.companyDirectory.hidden=!directory;els.searchHistoryPanel.hidden=!history;els.resultFilters.hidden=archive||!state.filtersOpen;els.resultsLayout.hidden=archive;
   els.opportunityLanes.hidden=archive||state.view==="REJECTED";
   els.statusFilter.closest("label").hidden=archive||state.view==="REJECTED";els.fitFilter.closest("label").hidden=archive||state.view==="REJECTED";
-  els.workspaceSearchLabel.textContent=leads?"Filter web leads":directory?"Search companies or people":history?"Filter search history":"Search saved results";
-  document.querySelector("#opportunity-search").placeholder=leads?"Title, topic or website…":directory?"Company, person, email or note…":history?"Date, mode or status…":"Title, company, skill, location or website…";
+  els.workspaceSearchLabel.textContent=research?"Filter research":leads?"Filter web leads":directory?"Search companies or people":history?"Filter search history":"Search saved results";
+  document.querySelector("#opportunity-search").placeholder=research?"Company, country, evidence or note…":leads?"Title, topic or website…":directory?"Company, person, email or note…":history?"Date, mode or status…":"Title, company, skill, location or website…";
   if(directory)renderCompanyDirectory();if(history)renderSearchHistoryList();
   return archive;
 }
@@ -476,6 +479,11 @@ function applyTeamSnapshot(payload){
   for(const c of payload.companies||[])applyCompanyState(c);
   state.datasetMode="TEAM";state.lastRun=payload.last_search||null;
   state.researchLinks=Array.isArray(payload.research_links)?payload.research_links:[];
+  researchHub.reset();
+  if(new URLSearchParams(location.search).get("view")==="research" && !state.initialViewLoaded) {
+    state.initialViewLoaded=true;
+    state.view="RESEARCH";
+  }
   if(new URLSearchParams(location.search).get("view")==="leads" && !state.initialViewLoaded) {
     state.initialViewLoaded=true;
     state.view="WEB_LEADS";
@@ -509,7 +517,7 @@ const sortSelect=document.querySelector("#sort-select"), sortDirection=document.
 sortSelect.innerHTML=Object.entries(SORTS).map(([key,label])=>`<option value="${key}">${label}</option>`).join("");
 categoryOptions.innerHTML=Object.entries(CATEGORIES).map(([key,label])=>`<label class="category-choice"><input type="checkbox" value="${key}"><span>${label}</span></label>`).join("");
 function renderSort(){
-  const archiveView=["COMPANY_DIRECTORY","SEARCH_HISTORY","WEB_LEADS"].includes(state.view);
+  const archiveView=["COMPANY_DIRECTORY","SEARCH_HISTORY","WEB_LEADS","RESEARCH"].includes(state.view);
   els.statusFilter.disabled=state.view==="REJECTED"||archiveView;
   els.fitFilter.disabled=state.view==="REJECTED"||archiveView;
   const opportunityViews=new Set(["ACTIONABLE","ALL","B2B_STUDIO","INDIVIDUAL_FREELANCE","BOOKMARKED","OPEN_OPPORTUNITY","POTENTIAL_LEAD","EMPLOYMENT_SIGNAL","COMPETITORS"]);
@@ -564,7 +572,7 @@ for(const mode of ["list","table"])document.querySelector(`#${mode}-layout`).add
 });
 document.querySelector("#reset-filters").addEventListener("click",()=>{
   state.freshness="ALL";
-  if(!["REJECTED","SEARCH_HISTORY","COMPANY_DIRECTORY","WEB_LEADS"].includes(state.view))state.view="ACTIONABLE";
+  if(!["REJECTED","SEARCH_HISTORY","COMPANY_DIRECTORY","WEB_LEADS","RESEARCH"].includes(state.view))state.view="ACTIONABLE";
   state.period="ALL";state.sortKey="relevance";state.sortDirection="desc";
   savedSearch.value="";state.query="";state.status="ALL";state.minFit=0;els.statusFilter.value="ALL";els.fitFilter.value="0";
   categoryOptions.querySelectorAll("input").forEach(input=>input.checked=false);updateCategories();
@@ -609,5 +617,10 @@ async function init(){
   if(els.accessCode.value)await loadTeamState();
   else if(new URLSearchParams(location.search).get("demo")==="1")await loadDemo();
 }
+const researchHub=createResearch({
+  root:document.querySelector("#research-hub"),api,esc:escapeHtml,company:companyStateFor,apply:applyCompanyState,
+  toast:showToast,copy:copyText,openCompany:openCompanyOpportunities,
+  hasSaved:r=>r.company_key && state.opportunities.some(o=>o.company_key===r.company_key && isSalesOpportunityRecord(o))
+});
 init().catch(error=>{showToast(error.message);window.dispatchEvent(new ErrorEvent("error",{error}));})
   .finally(()=>window.dispatchEvent(new CustomEvent("radar:ready")));

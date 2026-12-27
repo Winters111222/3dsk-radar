@@ -90,6 +90,7 @@
   <link rel="stylesheet" href="/src/responsive.css">
   <link rel="stylesheet" href="/src/director.css">
   <link rel="stylesheet" href="/src/workspace.css">
+  <link rel="stylesheet" href="/src/research.css">
 </head>
 <body>
   <div id="radar-boot">
@@ -188,6 +189,7 @@
         <div class="segmented workspace-sections" role="group" aria-label="Primary workspace">
           <button class="segment is-active" data-view="ACTIONABLE" data-section="opportunities" type="button">Opportunities</button>
           <button class="segment" data-view="WEB_LEADS" data-section="links" type="button">Web leads <span id="web-lead-count">0</span></button>
+          <button class="segment" data-view="RESEARCH" data-section="research" type="button">Research</button>
           <button class="segment" data-view="COMPANY_DIRECTORY" data-section="directory" type="button">Companies &amp; people</button>
           <button class="segment" data-view="SEARCH_HISTORY" data-section="history" type="button">Search history</button>
           <button class="segment" data-view="REJECTED" data-section="rejected" type="button">Rejected</button>
@@ -232,6 +234,7 @@
         <div class="view-controls" role="group" aria-label="Result layout"><button id="list-layout" class="action-button" type="button" aria-pressed="true">Focus view</button><button id="table-layout" class="action-button" type="button" aria-pressed="false">Full table</button></div>
         <p class="microcopy">Best match prioritizes production fit, open projects and recency. The 24-hour filter uses first discovery. Budget sorting groups published amounts, estimates and unknowns. Hourly rates and project totals use different units.</p>
       </section>
+      <section id="research-hub" class="panel" aria-label="Team research" hidden></section>
       <section id="web-leads" class="panel" aria-labelledby="web-leads-heading" hidden>
         <div class="section-heading">
           <div><h3 id="web-leads-heading">Web leads to check</h3>
