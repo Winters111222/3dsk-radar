@@ -1,3 +1,4 @@
+import { researchStorage } from "./research.mjs";
 import { companyKey, emptyCompanyState, setCompanyBookmark, markContacted, markEmailSent, undoLastEmailSent } from "./company-memory.mjs";
 import { mergeOpportunityHistory, opportunityFingerprint } from "./history.mjs";
 import { normalizeBudget, normalizeUrl } from "./normalize.mjs";
@@ -166,6 +167,7 @@ function upsertOpportunity(items, next) {
 
 export function createStateRepository(store) {
   return {
+    ...researchStorage(store),
     async listOpportunities() {
       return (await readStoredOpportunities(store)).map(safeSavedOpportunity);
     },
