@@ -24,6 +24,7 @@ const offers={
 };
 export function makeDraft(row,now) {
   if (blocked(row,now)) return "";
+  if (row.draft) return row.draft;
   const [subject,body]=offers[row.lane];
   const intro=row.grade==="A+"?"I saw your listing":row.grade==="A"?"I saw your partner intake page":"I came across this reference";
   const name=row.company ? " "+row.company.replace(/[\n\r]+/g," ")+" team" : "";
@@ -35,7 +36,7 @@ export function filterRecords(data,company,query,lane,grade,mode,now=new Date())
   return data.filter(r=>{
     if ((lane && r.lane!==lane) || (grade && grade!==r.grade)) return false;
     const c=company(r);
-    const matches={ALL:true,ACTIVE:r.review!=="DISMISSED",SAVED:c.bookmarked,CONTACTED:c.contact_count>0,
+    const matches={ALL:true,DRAFT:!!r.draft,ACTIVE:r.review!=="DISMISSED",SAVED:c.bookmarked,CONTACTED:c.contact_count>0,
       FRESH:!c.contact_count && r.review!=="DISMISSED",DUE:r.remind && r.remind<=today && r.review!=="DISMISSED",
       VERIFIED:!blocked(r,now),PENDING:r.review!=="DISMISSED" && !!blocked(r,now),DISMISSED:r.review==="DISMISSED"};
     return matches[mode] && (!term || clean([r.company,r.country,r.title,r.service,r.evidence,r.url,r.email,r.note].join(" ")).includes(term));

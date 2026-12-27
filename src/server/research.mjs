@@ -4,7 +4,7 @@ import { companyKey, normalizeCompanyName, CONTACT_CHANNELS } from "./company-me
 const KEY = "metadata/team-research-v1";
 const FIELDS = {
   lane:3, company:200, country:120, title:350, grade:2, url:1500, evidence:1500, service:750,
-  next:750, risk:750, contact:1500, email:180, emailSource:1500, published:10, deadline:10, budget:250
+  next:750, risk:750, contact:1500, email:180, emailSource:1500, published:10, deadline:10, budget:250, draft:2400
 };
 const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 function requireValue(test, message="Invalid research data.", status=400) {

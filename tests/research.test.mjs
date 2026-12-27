@@ -84,3 +84,14 @@ test("team-only UI, escaped evidence, pending lock and sign-out cleanup",async()
   assert.ok(root.querySelector('[data-r-action="draft"]').hasAttribute("disabled"));
   ui.show(false,false,"");assert.equal(root.textContent,"");
 });
+
+test("team drafts stay text-only and require source review",async()=>{
+  const {apply,run}=workspace();
+  await apply(batch({...row,draft:"Subject: Review first\n\nFixture only."}));
+  const {records:[r],revision}=await run("LIST");
+  assert.equal(makeDraft(r,new Date(now)),"");
+  assert.equal(filterRecords([r],()=>({}),"","","","DRAFT",new Date(now)).length,1);
+  const {record}=await run("SAVE",{id:r.id,revision,review:"VERIFIED",note:"",remind:"",confirmSource:true});
+  assert.equal(makeDraft(record,new Date(now)),r.draft);
+  assert.equal(makeDraft(record,new Date("2026-05-01")),"");
+});
