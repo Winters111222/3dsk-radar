@@ -3,7 +3,7 @@ import { lanes,grades,blocked,filterRecords,makeDraft } from "./lib/research-vie
 export function createResearch({root,api,esc,company,apply,toast,copy,openCompany,hasSaved}) {
   const pageSize=18, select=q=>root.querySelector(q);
   const post=payload=>api("/api/research",{method:"POST",body:JSON.stringify(payload)});
-  const modes={ACTIVE:"Active",ALL:"All records",SAVED:"★ Saved companies",DUE:"Reminders due",FRESH:"No contact yet",
+  const modes={ACTIVE:"Active",ALL:"All records",SAVED:"★ Saved companies",DUE:"Reminders due",FRESH:"No contact yet",DRAFT:"Team drafts",
     CONTACTED:"Past outreach",PENDING:"Needs check",VERIFIED:"Verified",DISMISSED:"Dismissed"};
   const button=(key,label,extra="")=>`<button type="button" data-r-action="${key}" ${extra}>${label}</button>`;
   const link=(url,label)=>url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`:"";
@@ -38,7 +38,8 @@ export function createResearch({root,api,esc,company,apply,toast,copy,openCompan
   }
   function badge(r){
     const stale=blocked(r)==="Deadline passed";
-    return `<span class="r-level ${stale?"r-closed":r.grade.startsWith("A")?"r-priority":""}">${stale?"Past deadline":r.grade+" · "+grades[r.grade]}</span>`;
+    const needsCheck=r.grade==="A+" && Date.now()-Date.parse(r.verified || r.checked)>2*86400000;
+    return `<span class="r-level ${stale?"r-closed":r.grade.startsWith("A")?"r-priority":""}">${stale?"Past deadline":needsCheck?"Recheck listing":r.grade+" · "+grades[r.grade]}</span>`;
   }
   function card(r){
     const c=company(r),lock=blocked(r),recent=c.last_contacted_at && Date.now()-Date.parse(c.last_contacted_at)<=30*86400000;
@@ -59,7 +60,7 @@ export function createResearch({root,api,esc,company,apply,toast,copy,openCompan
       <div class="r-line">${choose("review","Review",{PENDING:"To check",VERIFIED:"Verified source",DISMISSED:"Dismissed"},r.review)}
       <label>Review on<input type="date" id="r-date" value="${esc(r.remind)}"></label>${button("save","Save changes",'class="r-primary"')}</div>
       <p>${lock||"Source verified "+fmt(r.verified)} · Reminders appear under Reminders due.</p>
-      <div class="r-line">${button("draft","Prepare English draft",lock?"disabled":"")}
+      <div class="r-line">${button("draft",r.draft?"Open team draft":"Prepare English draft",lock?"disabled":"")}
       ${r.company?`<label>Channel<select id="r-channel"><option>EMAIL</option><option>WEB_FORM</option><option>LINKEDIN</option><option>OTHER</option></select></label>
       ${button("contact","Log prior contact",lock?"disabled":"")}`:""}</div>
       <div id="r-draft"></div><small>Check the addressee and platform terms before use. No automatic sending.</small>
@@ -87,7 +88,7 @@ export function createResearch({root,api,esc,company,apply,toast,copy,openCompan
       ${r?`<div class="r-grid"><div><div class="r-line">${button("prev","←",page?"":'disabled aria-label="Previous page"')} ${page+1} / ${pages}
       ${button("next","→",page+1<pages?"":'disabled aria-label="Next page"')}</div>
       <div class="r-items">${rows.map(x=>`<button type="button" data-r-id="${x.id}" aria-pressed="${x.id===id}">
-        <span>${x.lane} · ${esc(x.country||"—")} ${company(x).bookmarked?"★":""} ${company(x).contact_count?" · Contacted":""}</span>
+        <span>${x.lane} · ${esc(x.country||"—")} ${company(x).bookmarked?"★":""} ${company(x).contact_count?" · Contacted":""}${x.draft?" · Draft":""}</span>
         <strong>${esc(x.company||"Undisclosed client")}</strong>${esc(x.title)}<span>${badge(x)} ${x.remind?" · "+fmt(x.remind):""}</span></button>`).join("")}</div></div>${card(r)}</div>`:
         "<p>No matches. Check the workspace search, change the filters or import a research file.</p>"}`;
   }
